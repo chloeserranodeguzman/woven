@@ -40,4 +40,4 @@ input::-moz-range-thumb{width:26px;height:38px;border:0;border-radius:9px;backgr
   #week button:nth-child(-n+3){display:none}
 }
 /* Windows high contrast takes colours and shadows away. These say something, so they stay. */
-@media(forced-colors:active){#week [aria-pressed=true] canvas{forced-color-adjust:none}}
+@media(forced-colors:active){input[type=range],#week [aria-pressed=true] canvas{forced-color-adjust:none}}
