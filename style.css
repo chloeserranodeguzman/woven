@@ -1,3 +1,6 @@
+/* The fonts are here and not at Google, so that the words show sooner. Licenses are next to them. */
+@font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(fonts/archivo.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(fonts/archivo-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 :root{--ink:#14281d;--cream:#fffbe6;--red:#ff5d8f}
 *{box-sizing:border-box;margin:0}
 body{min-height:100vh;padding:clamp(18px,2.4vw,36px) max(5vw,16px);font:500 18px/1.45 Archivo,system-ui,sans-serif;color:var(--ink);background:linear-gradient(160deg,#a8e6cf,#f8f0d8 45%,#f9d5e2) fixed}
@@ -39,3 +42,5 @@ input::-moz-range-thumb{width:26px;height:38px;border:0;border-radius:9px;backgr
   #week{grid-template-columns:repeat(4,minmax(0,1fr))}
   #week button:nth-child(-n+3){display:none}
 }
+/* Windows high contrast takes colours and shadows away. These say something, so they stay. */
+@media(forced-colors:active){input[type=range],#week [aria-pressed=true] canvas{forced-color-adjust:none}}
