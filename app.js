@@ -75,7 +75,11 @@ function draw() {
 }
 
 // It runs only while it's on screen, and a tap pauses it
-let frame, last = 0, seen = false;
+let frame, last = 0, seen = false, held = false; // held: the mix is waiting for the loom to go on
+function pause(on) { // the mix stops with the loom, and comes back with it
+  loom.setAttribute('aria-pressed', on); run();
+  if (on && playing) { held = true; music(false); } else if (!on && held) { held = false; music(true); }
+}
 function run() {
   cancelAnimationFrame(frame);
   if (still || !seen || paused()) return;
@@ -86,7 +90,7 @@ function run() {
 if (still) { // nothing to pause, so it's a picture and not a button
   loom.setAttribute('role', 'img'); loom.removeAttribute('aria-pressed'); loom.tabIndex = -1;
   loom.setAttribute('aria-label', 'Mini Chloe does yoga on a loom, and threads run from her hands and feet into a patterned cloth');
-} else loom.addEventListener('click', () => { loom.setAttribute('aria-pressed', !paused()); run(); });
+} else loom.addEventListener('click', () => pause(!paused()));
 
 // The mixer
 const take = () => { mixing = true; fader = knob.value / 100; }; // from here on the visitor mixes, starting where the day's mix was
@@ -96,33 +100,46 @@ knob.addEventListener('input', () => {
   if (still) { how = how.map(() => ({ mix: fader })); fit(); } // a still cloth takes the new dye all at once
   else if (paused()) { posed = -1; draw(); } // the bar and her headphones still answer
 });
+const deck = $('#play');
+deck.style.setProperty('--beat', `${60 / BPM}s`); // its dot pulses in time
 function music(on) {
-  playing = on; $('#play').textContent = on ? 'Stop the mix' : 'Play the mix';
+  playing = on; deck.textContent = on ? 'Stop the mix' : 'Play the mix'; deck.classList.toggle('on', on);
   if (on) { take(); Mix.fade(fader); Mix.start(); } else Mix.stop();
 }
-$('#play').addEventListener('click', () => music(!playing));
+deck.addEventListener('click', () => { held = false; if (!playing && !still && paused()) pause(false); music(!playing); }); // the mix sets a paused loom going again
 document.addEventListener('visibilitychange', () => { if (document.hidden && playing) music(false); }); // phones cut the sound anyway
 
 // This week: a cloth for each day, hanging from a rod
 const days = $('#week');
+const label = (q, ago) => (ago ? q.day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) : 'Today'); // the same words on the rod and on the loom
 let opened;
 function open(ago) {
   if (ago === opened) return; // it's on the loom already, with whatever was mixed into it
   opened = ago; how = [];
   p = plan(ago); beat = p.beats * 1.62; // partway through a flow, on a cloth that's already growing
+  const when = p.day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#day').textContent = label(p, ago);
+  $('#flow').textContent = `${ago ? `The flow for ${when}` : 'Today\'s flow'}: ${p.flow.join(', ')}. Then it starts again.`;
   fit();
   [...days.children].forEach((b, i) => b.setAttribute('aria-pressed', 6 - i === ago));
 }
 for (let ago = 6; ago >= 0; ago--) {
   const q = plan(ago), b = make('button', { type: 'button' }), c = make('canvas', {});
   hang(c, q);
-  b.append(c, make('span', { textContent: ago ? q.day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) : 'Today' }));
+  b.append(c, make('span', { textContent: label(q, ago) }));
   b.setAttribute('aria-label', `The cloth for ${q.day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`);
   b.addEventListener('click', () => open(ago)); days.append(b);
 }
 
 // Save the last whole flow as a picture
-$('#save').addEventListener('click', () => {
+const keep = $('#save'), ask = keep.textContent;
+let back;
+function saved() { // say so for two seconds, on the button and to screen readers
+  keep.style.minWidth = `${keep.offsetWidth}px`; // so the shorter word doesn't move the buttons
+  keep.textContent = $('#said').textContent = 'Saved';
+  clearTimeout(back); back = setTimeout(() => { keep.textContent = ask; $('#said').textContent = ''; keep.style.minWidth = ''; }, 2000);
+}
+keep.addEventListener('click', () => {
   const w = 1400 / cols, h = Math.round(w * .84), pad = 100, c = make('canvas', { width: 1400 + pad * 2, height: rows.length * h + pad * 2 + 90 }), ink = c.getContext('2d');
   ink.fillStyle = '#fffbe6'; ink.fillRect(0, 0, c.width, c.height);
   ink.translate(pad, pad); rows.forEach((row, n) => stitch(ink, row, n * h, w, h, woven - n)); ink.resetTransform();
@@ -132,6 +149,7 @@ $('#save').addEventListener('click', () => {
   c.toBlob((file) => {
     const two = (n) => `${n}`.padStart(2, 0), a = make('a', { href: URL.createObjectURL(file), download: `woven-${p.day.getFullYear()}-${two(p.day.getMonth() + 1)}-${two(p.day.getDate())}.png` });
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    saved();
   });
 });
 
