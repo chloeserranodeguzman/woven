@@ -30,3 +30,5 @@ input{flex:1;min-width:90px;height:44px;accent-color:var(--ink)}
   #week{grid-template-columns:repeat(4,minmax(0,1fr))}
   #week button:nth-child(-n+3){display:none}
 }
+/* Windows high contrast takes colours and shadows away. These say something, so they stay. */
+@media(forced-colors:active){#week [aria-pressed=true] canvas{forced-color-adjust:none}}
