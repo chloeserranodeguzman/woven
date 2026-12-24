@@ -75,7 +75,8 @@ loom.disabled = still; // nothing to pause
 loom.addEventListener('click', () => { loom.setAttribute('aria-pressed', loom.getAttribute('aria-pressed') !== 'true'); run(); });
 
 // The mixer
-$('#fader').addEventListener('input', (e) => { mixing = true; fader = e.target.value / 100; Mix.fade(fader); });
+const place = (m) => (m < .02 ? 'San Francisco' : m > .98 ? 'Barcelona' : `${Math.round(m * 100)}% of the way to Barcelona`);
+$('#fader').addEventListener('input', (e) => { mixing = true; fader = e.target.value / 100; Mix.fade(fader); e.target.setAttribute('aria-valuetext', place(fader)); });
 function music(on) {
   playing = on; $('#play').textContent = on ? 'Stop the mix' : 'Play the mix';
   if (on) { mixing = true; Mix.fade(fader); Mix.start(); } else Mix.stop();
