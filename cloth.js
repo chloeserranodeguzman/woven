@@ -1,4 +1,4 @@
-// The cloth. weave() works out the colours of one row, and stitch() draws them.
+// The cloth. weave() works out the colours of one row, stitch() draws them, and hang() draws a day as a cloth on the rod.
 
 import { POSE, body, mod } from './flow.js';
 
@@ -18,31 +18,43 @@ const PATTERNS = {
 };
 export const INK = [20, 40, 29], CREAM = [255, 251, 230];
 const CITIES = [[[20, 74, 56], [168, 230, 207], CREAM], [[196, 42, 96], [255, 206, 72], [255, 214, 226]]]; // ground, pattern and accent in San Francisco and Barcelona
-// The threads: [joint, colour, thick]. Joints are listed at body()
-export const THREADS = [[7, [143, 196, 255]], [9, [255, 222, 89]], [3, [126, 217, 87]], [5, [255, 157, 189]], [8, [143, 196, 255], true], [10, [255, 222, 89], true], [4, [126, 217, 87], true], [6, [255, 157, 189], true]];
+// The threads: [joint, colour]. Joints are listed at body()
+export const THREADS = [[8, [143, 196, 255]], [10, [255, 222, 89]], [4, [126, 217, 87]], [6, [255, 157, 189]]];
+// The letters of the pose names, five stitches wide and seven tall. Each pair of digits is a row, from the top, and its bits are the stitches.
+// A pose with a new letter in its name needs that letter here
+const LETTERS = { A: '0e11111f111111', B: '1e11111e11111e', C: '0e11101010110e', D: '1e11111111111e', E: '1f10101e10101f', G: '0e11101711110f', H: '1111111f111111', I: '0e04040404040e', L: '1010101010101f', M: '111b1515111111', N: '11191513111111', O: '0e11111111110e', R: '1e11111e141211', S: '0f10100e01011e', T: '1f040404040404', U: '1111111111110e', W: '11111115151b11' };
+const NAME = 11; // rows of cloth for the band with a pose's name
 
 const speck = (x, y) => mod(Math.sin(x * 127.1 + y * 311.7) * 43758.5453, 1);
 const turn = (i) => (Math.imul(i, 0x9E3779B1) >>> 0) / 4294967296; // spreads the two cities evenly through the rows
 
-// One row of cloth, as a colour for each stitch
 export const reach = (cols) => (cols > 100 ? .92 : 1.02) * cols; // how far across the cloth the threads spread
+
+// Is stitch x, y part of this word? Letters are six stitches apart
+function lettered(word, x, y) {
+  const letter = x >= 0 && word[Math.floor(x / 6)];
+  return letter && x % 6 < 5 && parseInt(LETTERS[letter].slice(y * 2, y * 2 + 2), 16) >> (4 - x % 6) & 1;
+}
+
+// One row of cloth, as a colour for each stitch
 export function weave(p, i, cols, mix, ears) {
   const beat = i / ROWS, name = p.flow[mod(Math.floor(beat / POSE), p.flow.length)], at = mod(i, POSE * ROWS), middle = (cols - 1) / 2;
-  const [ground, pattern, accent] = CITIES[turn(i >> 1) < mix ? 1 : 0], rim = at === 0 || at === 3, band = at === 1 || at === 2; // a border where one pose ends and the next begins
+  const [ground, pattern, accent] = CITIES[turn(i >> 1) < mix ? 1 : 0];
+  const word = name.toUpperCase(), from = Math.round(middle - (word.length * 6 - 1) / 2), to = from + word.length * 6 - 2; // the first and last stitch of the name
+  const band = at < NAME, trim = at === 0 || at === NAME - 1, inside = at > 1 && at < NAME - 2; // each pose starts with its name
   const kick = ears ? ears.bass * (i % ROWS ? 10 : 70) : 0, glitter = ears ? ears.high * .16 : 0;
   const row = Array.from({ length: cols }, (_, x) => {
     const out = Math.floor(Math.abs(x - middle));
-    if (rim) return INK;
-    if (band) return ((out >> 1) + at) % 2 ? pattern : accent;
+    if (trim) return pattern;
+    if (band && x > from - 4 && x < to + 4) return inside && lettered(word, x - from, NAME - 3 - at) ? CREAM : INK;
+    if (band) return inside && (out + at) % 6 < 2 ? pattern : INK;
     if (glitter && speck(x, i) < glitter) return CREAM;
     return [ground, pattern, accent][PATTERNS[name](out, at + 240)].map((v) => Math.min(255, v + kick));
   });
   const now = body(p, beat), before = body(p, beat - 1 / ROWS);
-  THREADS.forEach(([j, colour, thick]) => {
-    const to = Math.round(middle + now[j][0] * reach(cols)), from = Math.round(middle + before[j][0] * reach(cols)), start = from + Math.sign(to - from); // the whole step, so a fast hand still leaves one unbroken thread
-    const lo = Math.min(to, start) - (thick ? 1 : 0), hi = Math.max(to, start) + (thick ? 1 : 0);
-    for (let x = lo; x <= hi; x++) if (x >= 0 && x < cols) row[x] = colour;
-    if (thick) [lo - 1, hi + 1].forEach((x) => { if (x >= 0 && x < cols) row[x] = INK; });
+  THREADS.forEach(([j, colour]) => {
+    const end = Math.round(middle + now[j][0] * reach(cols)), last = Math.round(middle + before[j][0] * reach(cols)), start = last + Math.sign(end - last); // the whole step, so a fast hand still leaves one unbroken thread
+    for (let x = Math.min(end, start); x <= Math.max(end, start); x++) if (x >= 0 && x < cols && !(band && x > from - 3 && x < to + 3)) row[x] = colour; // threads pass behind the name
   });
   return row;
 }
@@ -53,4 +65,13 @@ export function stitch(pen, row, y, wide, tall, i) {
     pen.fillStyle = rgb(c, .62, 0); pen.fillRect(x, y, w, tall);
     pen.fillStyle = rgb(c, 1, odd ? -14 : 6); pen.fillRect(x, y + (odd ? gap : 0), w - gap, tall - gap);
   });
+}
+
+// A finished cloth for one day, with fringe at the bottom
+const LINES = 96, FRINGE = 34; // rows of cloth, and pixels of fringe under them
+export function hang(canvas, p) {
+  canvas.width = 285; canvas.height = LINES * 4 + FRINGE;
+  const pen = canvas.getContext('2d'), top = Math.floor(p.beats * ROWS * 1.62), dye = CITIES[p.mix((top - LINES) / ROWS) > .5 ? 1 : 0];
+  for (let x = 0; x < 57; x++) { pen.fillStyle = rgb(dye[x % 4 === 1 ? 1 : 0], 1, 0); pen.fillRect(x * 5 + 1, LINES * 4 - 2, 3, FRINGE * (.7 + speck(x, p.day.getDate()) * .3)); }
+  for (let y = 0; y < LINES; y++) stitch(pen, weave(p, top - y, 57, p.mix((top - y) / ROWS)), y * 4, 5, 4, top - y);
 }
