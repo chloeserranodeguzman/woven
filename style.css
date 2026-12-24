@@ -13,20 +13,29 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px;margin:22px 0}
 .bar button{min-height:48px;padding:0 24px;border:0;border-radius:24px;font-weight:800;background:var(--red)}
 #save{background:var(--cream)}
-label{display:flex;flex:1 1 220px;align-items:center;gap:12px;max-width:420px;font-weight:800}
-input{flex:1;min-width:90px;height:44px;accent-color:var(--ink)}
+label{display:flex;flex:1 1 280px;align-items:center;gap:14px;font-weight:800}
+input{flex:1;min-width:90px;height:44px;appearance:none;cursor:pointer;background:linear-gradient(90deg,#144a38,#c42a60) center/100% 12px no-repeat} /* the ground colours in cloth.js */
+input::-webkit-slider-thumb{appearance:none;width:26px;height:38px;border-radius:9px;background:var(--cream);box-shadow:0 0 0 2px var(--ink),0 5px 0 #a87468}
+input::-moz-range-thumb{width:26px;height:38px;border:0;border-radius:9px;background:var(--cream);box-shadow:0 0 0 2px var(--ink),0 5px 0 #a87468}
 
-#week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(8px,1.4vw,18px)}
-#week button{display:grid;gap:8px;padding:0;border:0;background:none;font-size:15px;font-weight:800}
-#week canvas{display:block;width:100%;height:auto;border-radius:5px}
-#week [aria-pressed=true] canvas{box-shadow:0 0 0 3px var(--cream),0 0 0 6px var(--ink)}
+#week{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:start;gap:clamp(8px,1.4vw,18px);margin-top:34px;padding-top:9px}
+#week::before{content:"";position:absolute;z-index:1;inset:0 -8px auto;height:14px;border-radius:8px;background:linear-gradient(#d9a86c,#a86f3d);box-shadow:0 0 0 2px var(--ink),0 5px 6px #14281d40} /* the rod */
+#week button{display:grid;gap:4px;padding:0;border:0;background:none;font-size:15px;font-weight:800;transform-origin:50% 0;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+#week canvas{display:block;width:100%;height:auto;filter:drop-shadow(0 5px 4px #14281d38)}
+#week span{justify-self:center;padding:3px 10px;border-radius:12px;white-space:nowrap}
+#week [aria-pressed=true]{transform:translateY(12px)}
+#week [aria-pressed=true] span{background:var(--ink);color:var(--cream)}
+@media(hover:hover){#week button:not([aria-pressed=true]):hover{transform:rotate(2.5deg)}}
+@media(prefers-reduced-motion:reduce){#week button{transition:none}}
 
-.credit{margin-top:26px}
+.credit{margin-top:38px}
 .credit a{font-weight:800;color:#a01f55;text-decoration:none}
 .credit a:hover{color:var(--ink)}
 
+@media(max-width:700px){label{order:-1;flex-basis:100%}}
 @media(max-width:560px){
   #loom{aspect-ratio:4/5}
+  #week span{padding:3px 7px}
   #week{grid-template-columns:repeat(4,minmax(0,1fr))}
   #week button:nth-child(-n+3){display:none}
 }
