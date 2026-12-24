@@ -1,0 +1,117 @@
+// The page: the loom, the mixer, this week's cloths and the saved picture.
+
+import { Mix } from './audio.js';
+import { draw as drawChloe } from './chloe.js';
+import { INK, ROWS, THREADS, reach, stitch, weave } from './cloth.js';
+import { body, plan } from './flow.js';
+
+const $ = (s) => document.querySelector(s), make = (tag, props) => Object.assign(document.createElement(tag), props);
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BPM = 104; // the speed of the mix in audio.js
+
+const loom = $('#loom'), canvas = $('#loom canvas'), pen = canvas.getContext('2d'), pose = drawChloe(loom);
+const cloth = make('canvas', {}), sew = cloth.getContext('2d'); // the finished cloth, which slides down as rows are added
+let p, beat, rows = [], woven = 0; // the day's flow, where we are in it, the cloth's rows (newest first), and the number of the newest
+let W = 0, H = 0, sharp = 1, cols, wide, tall, edge, joints, posed = -1; // edge: where the cloth starts
+let fader = 0, mixing = false, playing = false; // until someone uses the mixer, the cloth follows the day's own mix
+const mixNow = () => (mixing ? fader : p.mix(beat));
+
+function fit() { // size everything, and weave the cloth so far
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w) return;
+  sharp = Math.min(2, devicePixelRatio || 1);
+  W = canvas.width = Math.round(w * sharp); H = canvas.height = Math.round(h * sharp);
+  cols = Math.max(63, Math.min(171, Math.round(w / 6.4))) | 1; wide = W / cols; tall = Math.max(2, Math.round(wide * .84)); edge = Math.round(H * .52);
+  woven = Math.floor(beat * ROWS);
+  rows = Array.from({ length: p.beats * ROWS }, (_, n) => weave(p, woven - n, cols, p.mix((woven - n) / ROWS)));
+  cloth.width = W; cloth.height = H - edge + tall * 2;
+  rows.forEach((row, n) => { if (n * tall < cloth.height) stitch(sew, row, n * tall, wide, tall, woven - n); });
+  posed = -1; draw();
+}
+
+function draw() {
+  const line = beat * ROWS, ears = playing ? Mix.levels() : null, mix = mixNow();
+  while (woven < Math.floor(line)) { // a new row: everything moves down one, and it goes on top
+    const row = weave(p, ++woven, cols, mix, ears);
+    rows.unshift(row); rows.pop();
+    sew.drawImage(cloth, 0, tall); stitch(sew, row, 0, wide, tall, woven);
+  }
+
+  // She's animated like clay: twelve poses a second, while the cloth stays smooth
+  const size = Math.min(edge * .86, W * .8), x = W / 2, y = edge - Math.max(8, H * .03), tick = Math.floor(beat * 60 / BPM * 12);
+  if (tick !== posed) { posed = tick; joints = body(p, beat); pose(joints, x / sharp, y / sharp, size / sharp, mix < .5); } // headphones are for San Francisco
+
+  // The bare threads behind her
+  pen.fillStyle = '#fffbe6'; pen.fillRect(0, 0, W, edge);
+  pen.fillStyle = '#14281d1c';
+  for (let n = 1; n < cols; n += 2) pen.fillRect(Math.round(n * wide), 0, Math.max(1, Math.round(wide * .16)), edge);
+
+  // The threads she's pulling, from each joint to its place in the cloth
+  pen.lineCap = 'round';
+  THREADS.forEach(([j, colour, thick]) => {
+    const hx = x + joints[j][0] * size, hy = y + joints[j][1] * size, to = (Math.round((cols - 1) / 2 + joints[j][0] * reach(cols)) + .5) * wide;
+    [[INK, thick ? 5 : 3], [colour, thick ? 3 : 1.6]].forEach(([ink, w]) => {
+      pen.strokeStyle = `rgb(${ink})`; pen.lineWidth = w * sharp;
+      pen.beginPath(); pen.moveTo(hx, hy); pen.quadraticCurveTo(hx + (to - hx) * .35, hy + (edge - hy) * .75, to, edge); pen.stroke();
+    });
+  });
+
+  // The cloth, and the bar above it, which thickens with the bass
+  pen.drawImage(cloth, 0, edge - tall + Math.round((line - Math.floor(line)) * tall));
+  pen.fillStyle = '#14281d'; pen.fillRect(0, edge - tall * 1.2, W, tall * 1.6);
+  pen.fillStyle = mix < .5 ? '#a8e6cf' : '#ffde59'; pen.fillRect(0, edge - tall * .9, W, tall * (.5 + (ears ? ears.bass * .7 : 0)));
+}
+
+// It runs only while it's on screen, and a tap pauses it
+let frame, last = 0, seen = false;
+function run() {
+  cancelAnimationFrame(frame);
+  if (still || !seen || loom.getAttribute('aria-pressed') === 'true') return;
+  last = performance.now();
+  const loop = (now) => { beat += Math.max(0, Math.min(.05, (now - last) / 1000)) * BPM / 60; last = now; if (W) draw(); frame = requestAnimationFrame(loop); };
+  frame = requestAnimationFrame(loop);
+}
+loom.disabled = still; // nothing to pause
+loom.addEventListener('click', () => { loom.setAttribute('aria-pressed', loom.getAttribute('aria-pressed') !== 'true'); run(); });
+
+// The mixer
+$('#fader').addEventListener('input', (e) => { mixing = true; fader = e.target.value / 100; Mix.fade(fader); });
+function music(on) {
+  playing = on; $('#play').textContent = on ? 'Stop the mix' : 'Play the mix';
+  if (on) { mixing = true; Mix.fade(fader); Mix.start(); } else Mix.stop();
+}
+$('#play').addEventListener('click', () => music(!playing));
+document.addEventListener('visibilitychange', () => { if (document.hidden && playing) music(false); }); // phones cut the sound anyway
+
+// This week: a swatch for each day
+const days = $('#week');
+function open(ago) {
+  p = plan(ago); beat = p.beats * 1.62; // partway through a flow, on a cloth that's already growing
+  fit();
+  [...days.children].forEach((b, i) => b.setAttribute('aria-pressed', 6 - i === ago));
+}
+for (let ago = 6; ago >= 0; ago--) {
+  const q = plan(ago), b = make('button', { type: 'button' }), c = make('canvas', { width: 285, height: 285 }), top = Math.floor(q.beats * ROWS * 1.62);
+  for (let y = 0; y < 72; y++) stitch(c.getContext('2d'), weave(q, top - y, 57, q.mix((top - y) / ROWS)), y * 4, 5, 4, top - y);
+  b.append(c, make('span', { textContent: ago ? q.day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) : 'Today' }));
+  b.setAttribute('aria-label', `The cloth for ${q.day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`);
+  b.addEventListener('click', () => open(ago)); days.append(b);
+}
+
+// Save the last whole flow as a picture
+$('#save').addEventListener('click', () => {
+  const w = 1400 / cols, h = Math.round(w * .84), pad = 100, c = make('canvas', { width: 1400 + pad * 2, height: rows.length * h + pad * 2 + 90 }), ink = c.getContext('2d');
+  ink.fillStyle = '#fffbe6'; ink.fillRect(0, 0, c.width, c.height);
+  ink.translate(pad, pad); rows.forEach((row, n) => stitch(ink, row, n * h, w, h, woven - n)); ink.resetTransform();
+  ink.fillStyle = '#14281d'; ink.font = '800 44px Archivo, sans-serif';
+  ink.fillText(p.day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), pad, c.height - 72);
+  ink.textAlign = 'right'; ink.fillText('chloedegucci.com', c.width - pad, c.height - 72);
+  c.toBlob((file) => {
+    const two = (n) => `${n}`.padStart(2, 0), a = make('a', { href: URL.createObjectURL(file), download: `woven-${p.day.getFullYear()}-${two(p.day.getMonth() + 1)}-${two(p.day.getDate())}.png` });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  });
+});
+
+open(0);
+new ResizeObserver(() => { if (Math.round(canvas.clientWidth * sharp) !== W || Math.round(canvas.clientHeight * sharp) !== H) fit(); }).observe(canvas);
+new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }).observe(loom);

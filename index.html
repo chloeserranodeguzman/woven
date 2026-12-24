@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Woven</title>
+<meta name="description" content="A yoga class turned into cloth. Every day has its own flow, and the crossfader picks the dye.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23144a38' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23a8e6cf' d='M7 3h2v2h2v2h2v2h2v3h-3v-2h-2V8H6v2H4v2H1V9h2V7h2V5h2z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Woven</h1>
+  <p class="intro">A yoga class turned into cloth. Every day has its own flow, and my hands and feet pull the threads. Play the mix and move the crossfader: the cloth remembers what you did.</p>
+  <button type="button" id="loom" aria-pressed="false" aria-label="Pause the loom, where mini Chloe does yoga and threads run from her hands and feet into a patterned cloth"><canvas></canvas></button>
+  <div class="bar">
+    <button type="button" id="play">Play the mix</button>
+    <label>SF <input type="range" id="fader" min="0" max="100" step="any" value="0" aria-label="Crossfader from San Francisco to Barcelona"> BCN</label>
+    <button type="button" id="save">Save this cloth</button>
+  </div>
+  <div id="week" role="group" aria-label="Cloths from this week"></div>
+  <p class="credit">By <a href="https://www.chloedegucci.com/#woven">Chloe de Guzman</a>. Inspired by <a href="https://www.artblocks.io/artists/alida-sun">Alida Sun</a>.</p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
