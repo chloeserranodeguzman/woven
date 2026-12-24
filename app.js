@@ -2,7 +2,7 @@
 
 import { Mix } from './audio.js';
 import { draw as drawChloe } from './chloe.js';
-import { INK, ROWS, THREADS, reach, stitch, weave } from './cloth.js';
+import { INK, ROWS, THREADS, hang, reach, stitch, weave } from './cloth.js';
 import { body, plan } from './flow.js';
 
 const $ = (s) => document.querySelector(s), make = (tag, props) => Object.assign(document.createElement(tag), props);
@@ -48,9 +48,9 @@ function draw() {
 
   // The threads she's pulling, from each joint to its place in the cloth
   pen.lineCap = 'round';
-  THREADS.forEach(([j, colour, thick]) => {
+  THREADS.forEach(([j, colour]) => {
     const hx = x + joints[j][0] * size, hy = y + joints[j][1] * size, to = (Math.round((cols - 1) / 2 + joints[j][0] * reach(cols)) + .5) * wide;
-    [[INK, thick ? 5 : 3], [colour, thick ? 3 : 1.6]].forEach(([ink, w]) => {
+    [[INK, 3], [colour, 1.6]].forEach(([ink, w]) => {
       pen.strokeStyle = `rgb(${ink})`; pen.lineWidth = w * sharp;
       pen.beginPath(); pen.moveTo(hx, hy); pen.quadraticCurveTo(hx + (to - hx) * .35, hy + (edge - hy) * .75, to, edge); pen.stroke();
     });
@@ -83,7 +83,7 @@ function music(on) {
 $('#play').addEventListener('click', () => music(!playing));
 document.addEventListener('visibilitychange', () => { if (document.hidden && playing) music(false); }); // phones cut the sound anyway
 
-// This week: a swatch for each day
+// This week: a cloth for each day, hanging from a rod
 const days = $('#week');
 function open(ago) {
   p = plan(ago); beat = p.beats * 1.62; // partway through a flow, on a cloth that's already growing
@@ -91,8 +91,8 @@ function open(ago) {
   [...days.children].forEach((b, i) => b.setAttribute('aria-pressed', 6 - i === ago));
 }
 for (let ago = 6; ago >= 0; ago--) {
-  const q = plan(ago), b = make('button', { type: 'button' }), c = make('canvas', { width: 285, height: 285 }), top = Math.floor(q.beats * ROWS * 1.62);
-  for (let y = 0; y < 72; y++) stitch(c.getContext('2d'), weave(q, top - y, 57, q.mix((top - y) / ROWS)), y * 4, 5, 4, top - y);
+  const q = plan(ago), b = make('button', { type: 'button' }), c = make('canvas', {});
+  hang(c, q);
   b.append(c, make('span', { textContent: ago ? q.day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) : 'Today' }));
   b.setAttribute('aria-label', `The cloth for ${q.day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`);
   b.addEventListener('click', () => open(ago)); days.append(b);
