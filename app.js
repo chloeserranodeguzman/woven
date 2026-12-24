@@ -12,9 +12,16 @@ const BPM = 104; // the speed of the mix in audio.js
 const loom = $('#loom'), canvas = $('#loom canvas'), pen = canvas.getContext('2d'), pose = drawChloe(loom);
 const cloth = make('canvas', {}), sew = cloth.getContext('2d'); // the finished cloth, which slides down as rows are added
 let p, beat, rows = [], woven = 0; // the day's flow, where we are in it, the cloth's rows (newest first), and the number of the newest
+let how = []; // the mix and the sound each row was woven with, so the cloth can be woven again at another size
 let W = 0, H = 0, sharp = 1, cols, wide, tall, edge, joints, posed = -1; // edge: where the cloth starts
 let fader = 0, mixing = false, playing = false; // until someone uses the mixer, the cloth follows the day's own mix
 const mixNow = () => (mixing ? fader : p.mix(beat));
+const knob = $('#fader'), paused = () => loom.getAttribute('aria-pressed') === 'true';
+const place = (m) => (m < .02 ? 'San Francisco' : m > .98 ? 'Barcelona' : `${Math.round(m * 100)}% of the way to Barcelona`);
+function point(m) { // the crossfader sits where the dye is, also while the day mixes itself
+  const at = Math.round(m * 100);
+  if (+knob.value !== at) { knob.value = at; knob.setAttribute('aria-valuetext', place(m)); }
+}
 
 function fit() { // size everything, and weave the cloth so far
   const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -23,7 +30,10 @@ function fit() { // size everything, and weave the cloth so far
   W = canvas.width = Math.round(w * sharp); H = canvas.height = Math.round(h * sharp);
   cols = Math.max(63, Math.min(171, Math.round(w / 6.4))) | 1; wide = W / cols; tall = Math.max(2, Math.round(wide * .84)); edge = Math.round(H * .52);
   woven = Math.floor(beat * ROWS);
-  rows = Array.from({ length: p.beats * ROWS }, (_, n) => weave(p, woven - n, cols, p.mix((woven - n) / ROWS)));
+  rows = Array.from({ length: p.beats * ROWS }, (_, n) => {
+    how[n] ??= { mix: p.mix((woven - n) / ROWS) }; // nobody was here for this row, so the day dyed it
+    return weave(p, woven - n, cols, how[n].mix, how[n].ears);
+  });
   cloth.width = W; cloth.height = H - edge + tall * 2;
   rows.forEach((row, n) => { if (n * tall < cloth.height) stitch(sew, row, n * tall, wide, tall, woven - n); });
   posed = -1; draw();
@@ -31,9 +41,11 @@ function fit() { // size everything, and weave the cloth so far
 
 function draw() {
   const line = beat * ROWS, ears = playing ? Mix.levels() : null, mix = mixNow();
+  if (!mixing) point(mix);
   while (woven < Math.floor(line)) { // a new row: everything moves down one, and it goes on top
     const row = weave(p, ++woven, cols, mix, ears);
     rows.unshift(row); rows.pop();
+    how.unshift({ mix, ears: ears && { ...ears } }); how.pop();
     sew.drawImage(cloth, 0, tall); stitch(sew, row, 0, wide, tall, woven);
   }
 
@@ -66,27 +78,37 @@ function draw() {
 let frame, last = 0, seen = false;
 function run() {
   cancelAnimationFrame(frame);
-  if (still || !seen || loom.getAttribute('aria-pressed') === 'true') return;
+  if (still || !seen || paused()) return;
   last = performance.now();
   const loop = (now) => { beat += Math.max(0, Math.min(.05, (now - last) / 1000)) * BPM / 60; last = now; if (W) draw(); frame = requestAnimationFrame(loop); };
   frame = requestAnimationFrame(loop);
 }
-loom.disabled = still; // nothing to pause
-loom.addEventListener('click', () => { loom.setAttribute('aria-pressed', loom.getAttribute('aria-pressed') !== 'true'); run(); });
+if (still) { // nothing to pause, so it's a picture and not a button
+  loom.setAttribute('role', 'img'); loom.removeAttribute('aria-pressed'); loom.tabIndex = -1;
+  loom.setAttribute('aria-label', 'Mini Chloe does yoga on a loom, and threads run from her hands and feet into a patterned cloth');
+} else loom.addEventListener('click', () => { loom.setAttribute('aria-pressed', !paused()); run(); });
 
 // The mixer
-const place = (m) => (m < .02 ? 'San Francisco' : m > .98 ? 'Barcelona' : `${Math.round(m * 100)}% of the way to Barcelona`);
-$('#fader').addEventListener('input', (e) => { mixing = true; fader = e.target.value / 100; Mix.fade(fader); e.target.setAttribute('aria-valuetext', place(fader)); });
+const take = () => { mixing = true; fader = knob.value / 100; }; // from here on the visitor mixes, starting where the day's mix was
+knob.addEventListener('pointerdown', take);
+knob.addEventListener('input', () => {
+  take(); Mix.fade(fader); knob.setAttribute('aria-valuetext', place(fader));
+  if (still) { how = how.map(() => ({ mix: fader })); fit(); } // a still cloth takes the new dye all at once
+  else if (paused()) { posed = -1; draw(); } // the bar and her headphones still answer
+});
 function music(on) {
   playing = on; $('#play').textContent = on ? 'Stop the mix' : 'Play the mix';
-  if (on) { mixing = true; Mix.fade(fader); Mix.start(); } else Mix.stop();
+  if (on) { take(); Mix.fade(fader); Mix.start(); } else Mix.stop();
 }
 $('#play').addEventListener('click', () => music(!playing));
 document.addEventListener('visibilitychange', () => { if (document.hidden && playing) music(false); }); // phones cut the sound anyway
 
 // This week: a cloth for each day, hanging from a rod
 const days = $('#week');
+let opened;
 function open(ago) {
+  if (ago === opened) return; // it's on the loom already, with whatever was mixed into it
+  opened = ago; how = [];
   p = plan(ago); beat = p.beats * 1.62; // partway through a flow, on a cloth that's already growing
   fit();
   [...days.children].forEach((b, i) => b.setAttribute('aria-pressed', 6 - i === ago));
