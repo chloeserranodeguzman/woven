@@ -10,12 +10,23 @@ const SIZES = {
   phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
 };
 const AXE = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
+// A broken page must not hold up every other check on this Mac. A test that fails never closes its window, so after
+// three of those the rest fails at once. And whatever happens, it all ends after five minutes.
+const left = new Set();
+async function fresh(options) { // a new, empty browser window
+  if (left.size > 2) throw new Error('Three tests before this one failed, so this one was not tried.');
+  const context = await browser.newContext(options);
+  left.add(context); context.on('close', () => left.delete(context));
+  return context;
+}
+setTimeout(() => { console.error('Failed: the browser tests took more than five minutes, so they were stopped.'); process.exit(1); }, 5 * 60_000).unref();
+
 let site, browser;
 before(async () => { site = await serve(); browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] }); });
 after(async () => { await browser?.close(); site?.close(); });
 
 async function open(size, { broken, ...options } = {}) { // broken: runs in the page first, to take something away from it
-  const context = await browser.newContext({ ...SIZES[size], acceptDownloads: true, ...options }), page = await context.newPage(), wrong = [];
+  const context = await fresh({ ...SIZES[size], acceptDownloads: true, ...options }), page = await context.newPage(), wrong = [];
   page.setDefaultTimeout(8000);
   page.on('console', (m) => { if (m.type() === 'error') wrong.push(m.text()); });
   page.on('pageerror', (e) => wrong.push(`${e}`));
@@ -106,7 +117,7 @@ test('it says so when the sound or the picture fails, or the loom can’t start'
   await page.locator('#hint', { hasText: 'couldn’t be saved' }).waitFor();
   await context.close();
 
-  const plain = await browser.newContext({ javaScriptEnabled: false }), bare = await plain.newPage();
+  const plain = await fresh({ javaScriptEnabled: false }), bare = await plain.newPage();
   await bare.goto(site.address);
   assert.ok(await bare.locator('.still').evaluate((i) => i.naturalWidth > 0));
   assert.ok(!await bare.locator('#play').isVisible());
