@@ -10,19 +10,40 @@ const SIZES = {
   phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
 };
 const AXE = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
+// A broken page must not hold up every other check on this Mac. A test that fails never closes its window, so after
+// three of those the rest fails at once. And whatever happens, it all ends after five minutes.
+const left = new Set();
+async function fresh(options) { // a new, empty browser window
+  if (left.size > 2) throw new Error('Three tests before this one failed, so this one was not tried.');
+  const context = await browser.newContext(options);
+  left.add(context); context.on('close', () => left.delete(context));
+  return context;
+}
+setTimeout(() => { console.error('Failed: the browser tests took more than five minutes, so they were stopped.'); process.exit(1); }, 5 * 60_000).unref();
+
+// Tests wait for the thing itself and never a fixed time, because a busy Mac is slow. These two help:
+// `frames` lets the page draw itself a few times, to see that nothing changed. `until` asks again until something is true.
+const frames = (page, n = 2) => page.evaluate((left) => new Promise((done) => { const next = () => (left-- ? requestAnimationFrame(next) : done()); next(); }), n);
+async function until(ask, what) {
+  for (const end = Date.now() + 60_000; !await ask();) {
+    if (Date.now() > end) throw new Error(`Still waiting after a minute: ${what}`);
+    await new Promise((next) => { setTimeout(next, 50); });
+  }
+}
+
 let site, browser;
 before(async () => { site = await serve(); browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] }); });
 after(async () => { await browser?.close(); site?.close(); });
 
 async function open(size, { broken, ...options } = {}) { // broken: runs in the page first, to take something away from it
-  const context = await browser.newContext({ ...SIZES[size], acceptDownloads: true, ...options }), page = await context.newPage(), wrong = [];
-  page.setDefaultTimeout(8000);
+  const context = await fresh({ ...SIZES[size], acceptDownloads: true, ...options }), page = await context.newPage(), wrong = [];
+  page.setDefaultTimeout(60_000);
   page.on('console', (m) => { if (m.type() === 'error') wrong.push(m.text()); });
   page.on('pageerror', (e) => wrong.push(`${e}`));
   page.on('response', (r) => { if (r.status() >= 400) wrong.push(`${r.status()} ${r.url()}`); });
   if (broken) await page.addInitScript(broken);
   await page.goto(site.address);
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => !document.querySelector('#late') && document.querySelector('#loom canvas').width > 300); // the loom has started
   return { page, context, wrong };
 }
 const words = (page, what) => page.locator(what).innerText();
@@ -65,11 +86,10 @@ for (const size of Object.keys(SIZES)) describe(size, () => {
     await page.locator('#play').click(); await says('Stop the mix');
     await page.locator('#loom').click(); await says('Play the mix');
     assert.equal(await page.locator('#loom').getAttribute('aria-pressed'), 'true');
-    const held = await picture(page); await page.waitForTimeout(400);
+    const held = await picture(page); await frames(page, 20);
     assert.equal(await picture(page), held, 'nothing moves');
     await page.locator('#loom').click(); await says('Stop the mix');
-    await page.waitForTimeout(400);
-    assert.notEqual(await picture(page), held);
+    await until(async () => await picture(page) !== held, 'the loom to go on');
     await page.locator('#play').click(); await says('Play the mix');
     assert.deepEqual(wrong, []);
     await context.close();
@@ -90,7 +110,7 @@ for (const size of Object.keys(SIZES)) describe(size, () => {
 
 test('with less motion nothing moves, and each press weaves one pose', async () => {
   const { page, context } = await open('laptop', { reducedMotion: 'reduce' });
-  const first = await picture(page); await page.waitForTimeout(400);
+  const first = await picture(page); await frames(page, 20);
   assert.equal(await picture(page), first);
   await page.locator('#loom').click();
   assert.notEqual(await picture(page), first);
@@ -106,7 +126,7 @@ test('it says so when the sound or the picture fails, or the loom can’t start'
   await page.locator('#hint', { hasText: 'couldn’t be saved' }).waitFor();
   await context.close();
 
-  const plain = await browser.newContext({ javaScriptEnabled: false }), bare = await plain.newPage();
+  const plain = await fresh({ javaScriptEnabled: false }), bare = await plain.newPage();
   await bare.goto(site.address);
   assert.ok(await bare.locator('.still').evaluate((i) => i.naturalWidth > 0));
   assert.ok(!await bare.locator('#play').isVisible());
