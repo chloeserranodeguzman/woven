@@ -17,7 +17,7 @@ A yoga class turned into cloth. Mini Chloe moves through a flow on a loom, and h
 
 ## How it works
 
-[Why it is built this way](docs/design.md) has the choices behind it.
+[Why it is built this way](docs/design.md) has the choices behind it, and [the journey](docs/journey.md) is one drawing of what you can do.
 
 1. **The date is the seed.** It shuffles the poses, mirrors some of them, and picks the mix the cloth follows until you touch the crossfader. Everyone sees the same flow on the same day.
 2. **A pose is nine angles.** Moving between two poses blends the angles, so hands and feet travel in arcs. From the angles it works out where 15 joints are.
