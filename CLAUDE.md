@@ -6,7 +6,7 @@ The README says how it works and what each file does.
 
 ## Run it
 
-`npx http-server`, then open the address it prints. Opening `index.html` from the folder won't work. There are no automatic tests. After a change, look at the page wide, at phone width and with reduced motion on.
+`npx http-server`, then open the address it prints. Opening `index.html` from the folder won't work. `npm test` checks the flow and the saved picture, with nothing to install. After a change, look at the page wide, at phone width and with reduced motion on.
 
 ## Never
 
@@ -21,7 +21,7 @@ The README says how it works and what each file does.
 
 ## Before a push
 
-`sh .githooks/check` runs everything that has to pass. For now that is only that every script can be read. It also runs by itself before each push once this has been done in a copy of the project:
+`sh .githooks/check` runs everything that has to pass. Every script can be read, and the tests in `tests/` pass. It also runs by itself before each push once this has been done in a copy of the project:
 
 ```bash
 git config core.hooksPath .githooks

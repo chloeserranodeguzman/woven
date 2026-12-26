@@ -36,6 +36,9 @@ function lettered(word, x, y) {
   return letter && x % 6 < 5 && parseInt(LETTERS[letter].slice(y * 2, y * 2 + 2), 16) >> (4 - x % 6) & 1;
 }
 
+// The top row of the newest whole flow: rows are counted upwards, and a pose ends just under the next one's name
+export const wholeFlow = (newest) => Math.floor((newest + 1) / (POSE * ROWS)) * POSE * ROWS - 1;
+
 // One row of cloth, as a colour for each stitch
 export function weave(p, i, cols, mix, ears) {
   const beat = i / ROWS, name = p.flow[mod(Math.floor(beat / POSE), p.flow.length)], at = mod(i, POSE * ROWS), middle = (cols - 1) / 2;
