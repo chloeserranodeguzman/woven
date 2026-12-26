@@ -4,22 +4,29 @@
 <meta charset="utf-8">
 <title>Woven</title>
 <meta name="description" content="A yoga class turned into cloth. Every day has its own flow, and the crossfader picks the dye.">
+<meta property="og:title" content="Woven">
+<meta property="og:description" content="A yoga class turned into cloth. Every day has its own flow, and the crossfader picks the dye.">
+<meta name="twitter:card" content="summary">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#a8e6cf">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23144a38' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23a8e6cf' d='M7 3h2v2h2v2h2v2h2v3h-3v-2h-2V8H6v2H4v2H1V9h2V7h2V5h2z'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<noscript><style>#loom,.bar,#week,.moves{display:none}</style></noscript>
 </head>
 <body>
 <main>
   <h1>Woven</h1>
-  <p class="intro">A yoga class turned into cloth. Every day has its own flow, and my hands and feet each pull a thread. Every pose weaves its own name and pattern. Play the mix and move the crossfader from San Francisco to Barcelona: the cloth remembers what you did. <span class="moves">Tap the loom to pause it.</span></p>
-  <button type="button" id="loom" aria-pressed="false" aria-label="Pause the loom, where mini Chloe does yoga and threads run from her hands and feet into a patterned cloth"><canvas></canvas></button>
+  <p class="intro">A yoga class turned into cloth. Every day has its own flow, and my hands and feet each pull a thread. <span class="more">Every pose weaves its own name and pattern.</span> Play the mix and move the crossfader from San Francisco to Barcelona: the cloth remembers what you did. <span class="moves">Tap the loom to pause it.</span></p>
+  <button type="button" id="loom" aria-pressed="false" aria-label="Pause the loom, where mini Chloe does yoga and threads run from her hands and feet into a patterned cloth" aria-describedby="flow"><canvas></canvas><span id="day"></span></button>
+  <p id="flow" class="unseen"></p>
+  <noscript><img class="still" src="preview.jpg" width="1200" height="1270" alt="Mini Chloe in triangle pose on a loom. Coloured threads run from her hands and feet into a cloth with the names of her poses woven in, and the week's cloths hang from a rod below"><p>The loom needs JavaScript to weave. This is a picture of it.</p></noscript>
   <div class="bar">
     <label><span class="city"><span>San Francisco</span><abbr>SF</abbr></span> <input type="range" id="fader" min="0" max="100" step="any" value="0" aria-label="Crossfader from San Francisco to Barcelona" aria-valuetext="San Francisco"> <span class="city"><span>Barcelona</span><abbr>BCN</abbr></span></label>
     <button type="button" id="play">Play the mix</button>
     <button type="button" id="save">Save this cloth</button>
   </div>
+  <p id="said" class="unseen" role="status"></p>
   <div id="week" role="group" aria-label="Cloths from this week"></div>
   <p class="credit">By <a href="https://www.chloedegucci.com/#woven">Chloe de Guzman</a>. Inspired by <a href="https://www.artblocks.io/artists/alida-sun">Alida Sun</a>.</p>
 </main>

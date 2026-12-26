@@ -3,32 +3,42 @@
 @font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(fonts/archivo-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 :root{--ink:#14281d;--cream:#fffbe6;--red:#ff5d8f}
 *{box-sizing:border-box;margin:0}
-body{min-height:100vh;padding:clamp(18px,2.4vw,36px) max(5vw,16px);font:500 18px/1.45 Archivo,system-ui,sans-serif;color:var(--ink);background:linear-gradient(160deg,#a8e6cf,#f8f0d8 45%,#f9d5e2) fixed}
+body{min-height:100vh;padding:clamp(18px,2.4vw,36px) max(5vw,16px);font:500 1.125rem/1.45 Archivo,system-ui,sans-serif;color:var(--ink);background:linear-gradient(160deg,#a8e6cf,#f8f0d8 45%,#f9d5e2) fixed}
 main{max-width:min(1100px,max(560px,calc((100svh - 320px)*5/3)));margin:auto;container-type:inline-size} /* no wider than lets the loom and the mixer share the first screen */
-h1{font-weight:900;font-stretch:125%;text-transform:uppercase;font-size:clamp(34px,4.4vw,60px);line-height:1;text-shadow:1px 1px 0 var(--red),2px 2px 0 var(--red),3px 3px 0 var(--red),4px 4px 0 var(--red)}
-.intro{max-width:58ch;margin:12px 0 18px;font-weight:600}
+h1{font-weight:900;font-stretch:125%;text-transform:uppercase;font-size:clamp(2.125rem,4.4vw,3.75rem);line-height:1;text-shadow:1px 1px 0 var(--red),2px 2px 0 var(--red),3px 3px 0 var(--red),4px 4px 0 var(--red)}
+.intro{max-width:58ch;margin:12px 0 18px;font-weight:450;text-wrap:pretty}
 button{font:inherit;color:inherit;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.moves{display:none}} /* the loom is a still picture then */
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} /* for screen readers only */
+.still{display:block;width:100%;max-width:560px;height:auto;margin-bottom:12px;border-radius:6px} /* the picture shown without JavaScript */
 
 #loom{position:relative;display:block;width:100%;aspect-ratio:5/3;padding:0;border:0;overflow:hidden;background:var(--cream);border-radius:6px;box-shadow:0 0 0 2px var(--ink),0 10px 18px #14281d38}
 #loom>*{position:absolute;inset:0;display:block;width:100%;height:100%}
 #loom[role=img]{cursor:default}
-#loom[aria-pressed=true]::after{content:"Paused. Tap to go on";position:absolute;left:12px;top:12px;padding:5px 13px;border-radius:15px;font-size:15px;font-weight:800;background:var(--ink);color:var(--cream)}
+#loom:focus-visible{outline-offset:7px} /* clear of the loom's own edge, so they don't read as one double line */
+#loom #day,#loom[aria-pressed=true]::after{position:absolute;inset:12px auto auto 12px;width:auto;height:auto;padding:5px 13px;border-radius:15px;font-size:.9375rem;font-weight:800;background:var(--ink);color:var(--cream)}
+#loom #day{inset:12px 12px auto auto;background:var(--cream);color:var(--ink);box-shadow:0 0 0 2px var(--ink)} /* which day's cloth is on the loom */
+#loom[aria-pressed=true]::after{content:"Paused. Tap to go on"}
 
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px;margin:22px 0}
-.bar button{min-height:48px;padding:0 24px;border:0;border-radius:24px;font-weight:800;white-space:nowrap;background:var(--red)}
-.bar button:active{transform:translateY(2px)}
-#save{background:var(--cream);box-shadow:inset 0 0 0 2px var(--ink)}
+.bar button{--edge:0 0 0 0 #0000;min-height:48px;padding:0 24px;border:0;border-radius:24px;font-weight:800;white-space:nowrap;background:var(--red);box-shadow:var(--edge);transition:transform .15s,box-shadow .15s}
+@media(hover:hover){.bar button:hover{transform:translateY(-2px);box-shadow:var(--edge),0 7px 10px #14281d38}}
+.bar button:active{transform:translateY(2px);box-shadow:var(--edge)}
+#save{--edge:inset 0 0 0 2px var(--ink);background:var(--cream)}
+#play.on{background:var(--ink);color:var(--cream)}
+#play.on::before{content:"";display:inline-block;width:10px;height:10px;margin-right:9px;border-radius:50%;background:var(--red);animation:beat var(--beat) ease-out infinite}
+@keyframes beat{from{transform:scale(1.5)}to{transform:scale(.8)}}
+@media(prefers-reduced-motion:reduce){.bar button{transition:none}#play.on::before{animation:none}}
 .city abbr{display:none;text-decoration:none}
-label{display:flex;flex:1 1 280px;align-items:center;gap:14px;font-weight:800}
-input{flex:1;min-width:90px;height:44px;appearance:none;cursor:pointer;background:linear-gradient(90deg,#144a38,#c42a60) center/100% 12px no-repeat} /* the ground colours in cloth.js */
+label{display:flex;flex:1 1 280px;align-items:center;gap:14px;font-weight:650}
+input{flex:1;min-width:90px;height:44px;border-radius:12px;appearance:none;cursor:pointer;background:linear-gradient(90deg,#144a38,#c42a60) center/100% 12px no-repeat} /* the ground colours in cloth.js */
 input::-webkit-slider-thumb{appearance:none;width:26px;height:38px;border-radius:9px;background:var(--cream);box-shadow:0 0 0 2px var(--ink),0 5px 0 #a87468}
 input::-moz-range-thumb{width:26px;height:38px;border:0;border-radius:9px;background:var(--cream);box-shadow:0 0 0 2px var(--ink),0 5px 0 #a87468}
 
 #week{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:start;gap:clamp(8px,1.4vw,18px);margin-top:34px;padding-top:9px}
 #week::before{content:"";position:absolute;z-index:1;inset:0 -8px auto;height:14px;border-radius:8px;background:linear-gradient(#d9a86c,#a86f3d);box-shadow:0 0 0 2px var(--ink),0 5px 6px #14281d40} /* the rod */
-#week button{display:grid;gap:4px;min-width:0;padding:0;border:0;background:none;font-size:15px;font-weight:800;transform-origin:50% 0;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+#week button{display:grid;gap:4px;min-width:0;padding:0;border:0;background:none;font-size:.9375rem;font-weight:650;transform-origin:50% 0;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
 #week canvas{display:block;width:100%;height:auto;filter:drop-shadow(0 5px 4px #14281d38)}
 #week span{justify-self:center;padding:3px 10px;border-radius:12px;white-space:nowrap}
 #week [aria-pressed=true]{transform:translateY(12px)}
@@ -48,11 +58,13 @@ input::-moz-range-thumb{width:26px;height:38px;border:0;border-radius:9px;backgr
 @container(max-width:900px){.city span{display:none}.city abbr{display:inline}} /* the full names would squeeze the crossfader */
 @media(max-height:560px) and (min-width:561px){main{max-width:calc((100svh - 24px)*5/3)}} /* a phone on its side: at least the whole loom fits */
 @media(max-width:560px){
+  .intro{font-size:1rem}
+  .more{display:none} /* the cloth shows this itself, and a phone has no room for it */
   #loom{aspect-ratio:4/5}
   #week span{padding:3px 7px}
   #week{grid-template-columns:repeat(4,minmax(0,1fr))}
   #week button:nth-child(-n+3){display:none}
 }
-@media(max-width:359px){#week button{font-size:13px}#week span{padding:3px 4px}}
+@media(max-width:359px){.intro{text-wrap:wrap}#week button{font-size:.8125rem}#week span{padding:3px 4px}}
 /* Windows high contrast takes colours and shadows away. These say something, so they stay. */
 @media(forced-colors:active){input[type=range],#week [aria-pressed=true] canvas{forced-color-adjust:none}}
