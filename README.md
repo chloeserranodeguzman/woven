@@ -40,6 +40,8 @@ npx http-server
 
 Then open the address it prints. Opening `index.html` straight from the folder won't work, because browsers only load JavaScript modules from a server.
 
+`npm ci` once and then `npm test` runs the tests. The page itself needs nothing installed.
+
 ## Thanks
 
 Inspired by [Alida Sun](https://www.artblocks.io/artists/alida-sun), who codes a new artwork nearly every day and turns some of them into tapestries.

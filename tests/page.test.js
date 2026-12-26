@@ -1,0 +1,114 @@
+// Opens Woven in Chrome at laptop and phone size and does what a visitor does. Any error or missing file fails.
+import { after, before, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+import { serve } from './server.js';
+
+const SIZES = {
+  laptop: { viewport: { width: 1280, height: 800 } },
+  phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+};
+const AXE = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
+let site, browser;
+before(async () => { site = await serve(); browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] }); });
+after(async () => { await browser?.close(); site?.close(); });
+
+async function open(size, { broken, ...options } = {}) { // broken: runs in the page first, to take something away from it
+  const context = await browser.newContext({ ...SIZES[size], acceptDownloads: true, ...options }), page = await context.newPage(), wrong = [];
+  page.setDefaultTimeout(8000);
+  page.on('console', (m) => { if (m.type() === 'error') wrong.push(m.text()); });
+  page.on('pageerror', (e) => wrong.push(`${e}`));
+  page.on('response', (r) => { if (r.status() >= 400) wrong.push(`${r.status()} ${r.url()}`); });
+  if (broken) await page.addInitScript(broken);
+  await page.goto(site.address);
+  await page.waitForTimeout(300);
+  return { page, context, wrong };
+}
+const words = (page, what) => page.locator(what).innerText();
+const picture = (page) => page.locator('#loom canvas').evaluate((c) => c.toDataURL());
+
+for (const size of Object.keys(SIZES)) describe(size, () => {
+  test('today’s cloth is on the loom, and nothing is wrong', async () => {
+    const { page, context, wrong } = await open(size);
+    assert.equal(await words(page, '#day'), 'Today');
+    assert.match(await words(page, '#flow'), /^Today's flow: mountain, reach/);
+    assert.equal(await page.locator('#week button').count(), 7);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    await page.evaluate(AXE);
+    assert.deepEqual(await page.evaluate(async () => (await window.axe.run()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target)}`)), []);
+    assert.deepEqual(wrong, []);
+    await context.close();
+  });
+
+  test('the crossfader dyes the cloth, each day keeps its own, and the day can have it back', async () => {
+    const { page, context, wrong } = await open(size, { reducedMotion: 'reduce' }); // a still cloth takes the dye at once, so it can be compared
+    const own = await picture(page), at = await page.locator('#fader').inputValue();
+    await page.locator('#fader').fill('0'); const green = await picture(page);
+    await page.locator('#fader').fill('100'); const red = await picture(page);
+    assert.notEqual(green, red);
+    await page.locator('#week button').nth(2).click();
+    assert.equal(await words(page, '#day'), await words(page, '#week button:nth-child(3)'));
+    assert.notEqual(await picture(page), red);
+    await page.locator('#week button').nth(6).click();
+    assert.equal(await picture(page), red, 'today is as it was left');
+    await page.locator('#fader').fill('100'); await page.locator('#hand').click();
+    assert.equal(await page.locator('#fader').inputValue(), at);
+    assert.equal(await picture(page), own);
+    assert.deepEqual(wrong, []);
+    await context.close();
+  });
+
+  test('the mix plays and stops, and waits while the loom is paused', async () => {
+    const { page, context, wrong } = await open(size);
+    const says = (text) => page.waitForFunction((t) => document.querySelector('#play').textContent === t, text);
+    await page.locator('#play').click(); await says('Stop the mix');
+    await page.locator('#loom').click(); await says('Play the mix');
+    assert.equal(await page.locator('#loom').getAttribute('aria-pressed'), 'true');
+    const held = await picture(page); await page.waitForTimeout(400);
+    assert.equal(await picture(page), held, 'nothing moves');
+    await page.locator('#loom').click(); await says('Stop the mix');
+    await page.waitForTimeout(400);
+    assert.notEqual(await picture(page), held);
+    await page.locator('#play').click(); await says('Play the mix');
+    assert.deepEqual(wrong, []);
+    await context.close();
+  });
+
+  test('a cloth is saved with its date in the name', async () => {
+    const { page, context, wrong } = await open(size);
+    await page.locator('#week button').nth(5).click(); // yesterday
+    const [file] = await Promise.all([page.waitForEvent('download'), page.locator('#save').click()]);
+    const day = new Date(); day.setDate(day.getDate() - 1);
+    const two = (n) => `${n}`.padStart(2, 0);
+    assert.equal(file.suggestedFilename(), `woven-${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}.png`);
+    assert.equal(await words(page, '#save'), 'Saved');
+    assert.deepEqual(wrong, []);
+    await context.close();
+  });
+});
+
+test('with less motion nothing moves, and each press weaves one pose', async () => {
+  const { page, context } = await open('laptop', { reducedMotion: 'reduce' });
+  const first = await picture(page); await page.waitForTimeout(400);
+  assert.equal(await picture(page), first);
+  await page.locator('#loom').click();
+  assert.notEqual(await picture(page), first);
+  await context.close();
+});
+
+test('it says so when the sound or the picture fails, or the loom can’t start', async () => {
+  const { page, context } = await open('laptop', { broken: () => { AudioContext.prototype.resume = () => Promise.reject(new Error('blocked')); HTMLCanvasElement.prototype.toBlob = (give) => give(null); } });
+  await page.locator('#play').click();
+  await page.locator('#hint', { hasText: 'The sound didn’t start' }).waitFor();
+  assert.equal(await words(page, '#play'), 'Play the mix');
+  await page.locator('#save').click();
+  await page.locator('#hint', { hasText: 'couldn’t be saved' }).waitFor();
+  await context.close();
+
+  const plain = await browser.newContext({ javaScriptEnabled: false }), bare = await plain.newPage();
+  await bare.goto(site.address);
+  assert.ok(await bare.locator('.still').evaluate((i) => i.naturalWidth > 0));
+  assert.ok(!await bare.locator('#play').isVisible());
+  await plain.close();
+});

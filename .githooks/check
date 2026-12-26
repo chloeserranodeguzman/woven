@@ -3,6 +3,9 @@
 need() { command -v "$1" >/dev/null || { echo "$1 is missing. $2"; exit 1; }; }
 need node "Install it from https://nodejs.org."
 
+[ -d node_modules/playwright-core ] && [ -d node_modules/axe-core ] || { echo "The test tools are missing. Run: npm ci"; exit 1; }
+[ -d "/Applications/Google Chrome.app" ] || { echo "Google Chrome is missing. The page is tested in it. Install it from https://www.google.com/chrome."; exit 1; }
+
 # Code a browser could not read
 bad=0
 for file in $(git ls-files '*.js'); do
@@ -10,5 +13,5 @@ for file in $(git ls-files '*.js'); do
 done
 [ $bad -eq 0 ] || exit 1
 
-# The flow and the cloth
+# The flow, the cloth, and the page itself in Chrome
 npm test --silent

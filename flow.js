@@ -20,8 +20,8 @@ const mirrored = ([lean, a, b, c, d, e, f, g, h]) => [-lean, -c, -d, -a, -b, -g,
 // Random numbers that come out the same for the same seed
 const dice = (seed) => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
-export function plan(ago) { // the flow for a day: the same all day, for everyone
-  const day = new Date(); day.setHours(12, 0, 0, 0); day.setDate(day.getDate() - ago);
+export function plan(ago, today = new Date()) { // the flow for a day: the same all day, for everyone
+  const day = new Date(today); day.setHours(12, 0, 0, 0); day.setDate(day.getDate() - ago);
   const roll = dice(day.getFullYear() * 10000 + (day.getMonth() + 1) * 100 + day.getDate()), names = Object.keys(POSES).slice(2);
   for (let i = names.length - 1; i; i--) { const j = Math.floor(roll() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
   const flow = ['mountain', 'reach', ...names.slice(0, 6)], shift = roll() * Math.PI * 2, pace = .8 + roll() * .5;

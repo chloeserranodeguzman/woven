@@ -6,7 +6,7 @@ The README says how it works and what each file does.
 
 ## Run it
 
-`npx http-server`, then open the address it prints. Opening `index.html` from the folder won't work. `npm test` checks the flow and the saved picture, with nothing to install. After a change, look at the page wide, at phone width and with reduced motion on.
+`npx http-server`, then open the address it prints. Opening `index.html` from the folder won't work. `npm test` checks the flow and the cloth, with a coverage floor, and does what a visitor does in Chrome at laptop and phone size. Run `npm ci` once to get its tools. The page needs none of them. After a change, look at the page wide, at phone width and with reduced motion on.
 
 ## Never
 
