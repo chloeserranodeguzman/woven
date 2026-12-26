@@ -4,15 +4,16 @@ A yoga class turned into cloth. Mini Chloe moves through a flow on a loom, and h
 
 **[See it on chloedegucci.com](https://www.chloedegucci.com/#woven)**
 
-![Mini Chloe in triangle pose on a loom. Coloured threads run from her hands and feet into a cloth with the names of her poses woven in, and the week's cloths hang from a rod below](preview.jpg)
+![Mini Chloe in tree pose on a loom. Coloured threads run from her hands and feet into a cloth with the word tree woven into it](preview.jpg)
 
 ## What you can do
 
 - **Play the mix** starts two loops that are synthesized live in your browser. There are no audio files here. The bass brightens the rows and the hi-hats add glitter.
+- **Let the day mix** hands the crossfader back, and the day goes on with its own mix.
 - **The crossfader** picks the dye: green and mint for San Francisco, berry and yellow for Barcelona. A sharp cut leaves a hard line in the cloth, and a slow blend alternates the two.
-- **The cloths on the rod** are from the past week, or the past four days on a phone. Pick one to open it.
-- **Save this cloth** makes a picture of the last whole flow, with the date on it.
-- **Tap the loom** to pause it.
+- **The cloths on the rod** are from the past week. Pick one to open it. What you mixed into a day stays there until you close the page. On a phone, slide the rod to see them all.
+- **Save this cloth** makes a picture of the last whole flow, from the first row of a name, with the date on it.
+- **Press the loom** to pause it. If your device asks for less motion, each press weaves one pose instead.
 
 ## How it works
 
@@ -29,7 +30,7 @@ A yoga class turned into cloth. Mini Chloe moves through a flow on a loom, and h
 | `audio.js` | The mix, and how loud its bass, mids and highs are |
 | `app.js` | The loom, the buttons, the week on its rod and the saved picture |
 
-It's plain JavaScript and Canvas, with no libraries and no build step. It only moves while it's on screen, and it's a still picture for people who ask for less motion.
+It's plain JavaScript and Canvas, with no libraries and no build step. It only moves while it's on screen, and for people who ask for less motion it stays still until they press it.
 
 ## Run it
 
@@ -38,6 +39,8 @@ npx http-server
 ```
 
 Then open the address it prints. Opening `index.html` straight from the folder won't work, because browsers only load JavaScript modules from a server.
+
+`npm ci` once and then `npm test` runs the tests. The page itself needs nothing installed.
 
 ## Thanks
 

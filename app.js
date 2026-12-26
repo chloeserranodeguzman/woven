@@ -2,8 +2,8 @@
 
 import { Mix } from './audio.js';
 import { draw as drawChloe } from './chloe.js';
-import { INK, ROWS, THREADS, hang, reach, stitch, weave } from './cloth.js';
-import { body, plan } from './flow.js';
+import { INK, ROWS, THREADS, hang, reach, stitch, weave, wholeFlow } from './cloth.js';
+import { POSE, body, plan } from './flow.js';
 
 const $ = (s) => document.querySelector(s), make = (tag, props) => Object.assign(document.createElement(tag), props);
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -12,7 +12,7 @@ const BPM = 104; // the speed of the mix in audio.js
 const loom = $('#loom'), canvas = $('#loom canvas'), pen = canvas.getContext('2d'), pose = drawChloe(loom);
 const cloth = make('canvas', {}), sew = cloth.getContext('2d'); // the finished cloth, which slides down as rows are added
 let p, beat, rows = [], woven = 0; // the day's flow, where we are in it, the cloth's rows (newest first), and the number of the newest
-let how = []; // the mix and the sound each row was woven with, so the cloth can be woven again at another size
+let how = []; // the mix and the sound each row was woven with, so the cloth can be woven again at another size. One pose longer than the cloth, for the saved picture
 let W = 0, H = 0, sharp = 1, cols, wide, tall, edge, joints, posed = -1; // edge: where the cloth starts
 let fader = 0, mixing = false, playing = false; // until someone uses the mixer, the cloth follows the day's own mix
 const mixNow = () => (mixing ? fader : p.mix(beat));
@@ -20,9 +20,10 @@ const knob = $('#fader'), paused = () => loom.getAttribute('aria-pressed') === '
 const place = (m) => (m < .02 ? 'San Francisco' : m > .98 ? 'Barcelona' : `${Math.round(m * 100)}% of the way to Barcelona`);
 function point(m) { // the crossfader sits where the dye is, also while the day mixes itself
   const at = Math.round(m * 100);
-  if (+knob.value !== at) { knob.value = at; knob.setAttribute('aria-valuetext', place(m)); }
+  if (+knob.value !== at) { knob.value = at; knob.setAttribute('aria-valuetext', place(m)); if (playing) Mix.fade(m); }
 }
 
+const again = (n) => weave(p, woven - n, cols, how[n].mix, how[n].ears); // row n of the cloth, as it was woven
 function fit() { // size everything, and weave the cloth so far
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w) return;
@@ -30,10 +31,8 @@ function fit() { // size everything, and weave the cloth so far
   W = canvas.width = Math.round(w * sharp); H = canvas.height = Math.round(h * sharp);
   cols = Math.max(63, Math.min(171, Math.round(w / 6.4))) | 1; wide = W / cols; tall = Math.max(2, Math.round(wide * .84)); edge = Math.round(H * .52);
   woven = Math.floor(beat * ROWS);
-  rows = Array.from({ length: p.beats * ROWS }, (_, n) => {
-    how[n] ??= { mix: p.mix((woven - n) / ROWS) }; // nobody was here for this row, so the day dyed it
-    return weave(p, woven - n, cols, how[n].mix, how[n].ears);
-  });
+  for (let n = 0; n < (p.beats + POSE) * ROWS; n++) how[n] ??= { mix: p.mix((woven - n) / ROWS) }; // nobody was here for this row, so the day dyed it
+  rows = Array.from({ length: p.beats * ROWS }, (_, n) => again(n));
   cloth.width = W; cloth.height = H - edge + tall * 2;
   rows.forEach((row, n) => { if (n * tall < cloth.height) stitch(sew, row, n * tall, wide, tall, woven - n); });
   posed = -1; draw();
@@ -74,10 +73,20 @@ function draw() {
   pen.fillStyle = mix < .5 ? '#a8e6cf' : '#ffde59'; pen.fillRect(0, edge - tall * .9, W, tall * (.5 + (ears ? ears.bass * .7 : 0)));
 }
 
+// Tells the visitor something: in the line under the mixer, and to screen readers
+const hint = $('#hint span'), hand = $('#hand');
+const say = (text) => { $('#said').textContent = text; };
+let trouble;
+function guide() { // what the line says when nothing went wrong
+  clearTimeout(trouble); hand.hidden = !mixing;
+  hint.textContent = mixing ? 'You’re mixing this cloth.' : playing ? 'The day is mixing. Move the crossfader to take over.' : `Play the mix and move the crossfader: the cloth remembers what you did. Press the loom to ${still ? 'weave one pose' : 'pause it'}.`;
+}
+function sorry(text) { guide(); hint.textContent = text; say(text); trouble = setTimeout(guide, 8000); }
+
 // It runs only while it's on screen, and a tap pauses it
 let frame, last = 0, seen = false, held = false; // held: the mix is waiting for the loom to go on
 function pause(on) { // the mix stops with the loom, and comes back with it
-  loom.setAttribute('aria-pressed', on); run();
+  loom.setAttribute('aria-pressed', on); say(on ? 'Paused' : 'Weaving'); run();
   if (on && playing) { held = true; music(false); } else if (!on && held) { held = false; music(true); }
 }
 function run() {
@@ -87,38 +96,56 @@ function run() {
   const loop = (now) => { beat += Math.max(0, Math.min(.05, (now - last) / 1000)) * BPM / 60; last = now; if (W) draw(); frame = requestAnimationFrame(loop); };
   frame = requestAnimationFrame(loop);
 }
-if (still) { // nothing to pause, so it's a picture and not a button
-  loom.setAttribute('role', 'img'); loom.removeAttribute('aria-pressed'); loom.tabIndex = -1;
-  loom.setAttribute('aria-label', 'Mini Chloe does yoga on a loom, and threads run from her hands and feet into a patterned cloth');
+if (still) { // nothing moves by itself, so there is nothing to pause: each press weaves one pose, all at once
+  loom.removeAttribute('aria-pressed');
+  loom.addEventListener('click', () => { beat += POSE; draw(); say(`Woven: ${p.flow[Math.floor(beat / POSE) % p.flow.length]}`); });
 } else loom.addEventListener('click', () => pause(!paused()));
 
 // The mixer
-const take = () => { mixing = true; fader = knob.value / 100; }; // from here on the visitor mixes, starting where the day's mix was
+const take = () => { mixing = true; fader = knob.value / 100; guide(); }; // from here on the visitor mixes, starting where the day's mix was
 knob.addEventListener('pointerdown', take);
 knob.addEventListener('input', () => {
   take(); Mix.fade(fader); knob.setAttribute('aria-valuetext', place(fader));
   if (still) { how = how.map(() => ({ mix: fader })); fit(); } // a still cloth takes the new dye all at once
   else if (paused()) { posed = -1; draw(); } // the bar and her headphones still answer
 });
+hand.addEventListener('click', () => { // hands the crossfader back
+  mixing = false; guide(); knob.focus();
+  if (still) { how = []; fit(); } else if (paused()) { posed = -1; draw(); }
+});
 const deck = $('#play');
 deck.style.setProperty('--beat', `${60 / BPM}s`); // its dot pulses in time
-function music(on) {
-  playing = on; deck.textContent = on ? 'Stop the mix' : 'Play the mix'; deck.classList.toggle('on', on);
-  if (on) { take(); Mix.fade(fader); Mix.start(); } else Mix.stop();
+let turn = 0, starting = false; // `turn` counts presses, so a late answer from the browser can't undo a newer one
+const heard = () => Promise.race([Mix.start(), new Promise((_, late) => setTimeout(late, 4000, new Error('No sound')))]);
+function show(on) { playing = on; starting = false; deck.textContent = on ? 'Stop the mix' : 'Play the mix'; deck.classList.toggle('on', on); guide(); }
+async function music(on) { // it only says it plays once it does
+  const mine = ++turn;
+  if (!on) { Mix.stop(); return show(false); }
+  starting = true; take(); Mix.fade(fader);
+  try { await heard(); } catch (e) {
+    if (mine === turn) { Mix.stop(); show(false); sorry('The sound didn’t start. Press Play the mix to try again.'); }
+    return;
+  }
+  if (mine === turn) show(true); else if (!playing && !starting) Mix.stop();
 }
-deck.addEventListener('click', () => { held = false; if (!playing && !still && paused()) pause(false); music(!playing); }); // the mix sets a paused loom going again
-document.addEventListener('visibilitychange', () => { if (document.hidden && playing) music(false); }); // phones cut the sound anyway
+deck.addEventListener('click', () => { held = false; if (!playing && !still && paused()) pause(false); music(!playing && !starting); }); // the mix sets a paused loom going again
+document.addEventListener('visibilitychange', () => { if (document.hidden && (playing || starting)) music(false); }); // phones cut the sound anyway
 
 // This week: a cloth for each day, hanging from a rod
 const days = $('#week');
 const label = (q, ago) => (ago ? q.day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) : 'Today'); // the same words on the rod and on the loom
+const kept = []; // each day's cloth as you left it, until the page closes
 let opened;
 function open(ago) {
   if (ago === opened) return; // it's on the loom already, with whatever was mixed into it
-  opened = ago; how = [];
-  p = plan(ago); beat = p.beats * 1.62; // partway through a flow, on a cloth that's already growing
+  if (p) kept[opened] = { how, beat };
+  opened = ago; p = plan(ago);
+  ({ how, beat } = kept[ago] ?? { how: [], beat: p.beats * 1.62 }); // partway through a flow, on a cloth that's already growing
+  if (!playing) mixing = false; // a new day mixes itself, unless you're in the middle of a mix
+  guide();
   const when = p.day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   $('#day').textContent = label(p, ago);
+  loom.setAttribute('aria-label', `${label(p, ago)}. ${still ? 'Weave one pose on' : 'Pause'} the loom, where mini Chloe does yoga and threads run from her hands and feet into a patterned cloth`);
   $('#flow').textContent = `${ago ? `The flow for ${when}` : 'Today\'s flow'}: ${p.flow.join(', ')}. Then it starts again.`;
   fit();
   [...days.children].forEach((b, i) => b.setAttribute('aria-pressed', 6 - i === ago));
@@ -127,32 +154,45 @@ for (let ago = 6; ago >= 0; ago--) {
   const q = plan(ago), b = make('button', { type: 'button' }), c = make('canvas', {});
   hang(c, q);
   b.append(c, make('span', { textContent: label(q, ago) }));
-  b.setAttribute('aria-label', `The cloth for ${q.day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`);
-  b.addEventListener('click', () => open(ago)); days.append(b);
+  b.setAttribute('aria-label', `${label(q, ago)}, the cloth for ${q.day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`);
+  b.addEventListener('click', () => {
+    open(ago); say(`${b.getAttribute('aria-label')} is on the loom`);
+    loom.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }); // on a phone it can be off screen
+  });
+  days.append(b);
 }
+
+$('.rack').scrollLeft = 1e4; // on a phone the rod is wider than the screen, and today hangs at its end
 
 // Save the last whole flow as a picture
 const keep = $('#save'), ask = keep.textContent;
 let back;
 function saved() { // say so for two seconds, on the button and to screen readers
   keep.style.minWidth = `${keep.offsetWidth}px`; // so the shorter word doesn't move the buttons
-  keep.textContent = $('#said').textContent = 'Saved';
-  clearTimeout(back); back = setTimeout(() => { keep.textContent = ask; $('#said').textContent = ''; keep.style.minWidth = ''; }, 2000);
+  keep.textContent = 'Saved'; say('Saved');
+  clearTimeout(back); back = setTimeout(() => { keep.textContent = ask; say(''); keep.style.minWidth = ''; }, 2000);
 }
-keep.addEventListener('click', () => {
+const unsaved = () => sorry('The picture couldn’t be saved. Try once more.');
+function picture() { // a canvas with whole poses only, from the first row of a name
+  const newer = woven - wholeFlow(woven);
   const w = 1400 / cols, h = Math.round(w * .84), pad = 100, c = make('canvas', { width: 1400 + pad * 2, height: rows.length * h + pad * 2 + 90 }), ink = c.getContext('2d');
   ink.fillStyle = '#fffbe6'; ink.fillRect(0, 0, c.width, c.height);
-  ink.translate(pad, pad); rows.forEach((row, n) => stitch(ink, row, n * h, w, h, woven - n)); ink.resetTransform();
+  ink.translate(pad, pad); rows.forEach((_, n) => stitch(ink, again(n + newer), n * h, w, h, woven - newer - n)); ink.resetTransform();
   ink.fillStyle = '#14281d'; ink.font = '800 44px Archivo, sans-serif';
   ink.fillText(p.day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), pad, c.height - 72);
   ink.textAlign = 'right'; ink.fillText('chloedegucci.com', c.width - pad, c.height - 72);
-  c.toBlob((file) => {
+  return c;
+}
+keep.addEventListener('click', () => {
+  try { picture().toBlob((file) => {
+    if (!file) return unsaved(); // the browser had no room for it
     const two = (n) => `${n}`.padStart(2, 0), a = make('a', { href: URL.createObjectURL(file), download: `woven-${p.day.getFullYear()}-${two(p.day.getMonth() + 1)}-${two(p.day.getDate())}.png` });
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     saved();
-  });
+  }); } catch (e) { unsaved(); }
 });
 
 open(0);
+$('#late').remove(); // the words for when this file didn't load
 new ResizeObserver(() => { if (Math.round(canvas.clientWidth * sharp) !== W || Math.round(canvas.clientHeight * sharp) !== H) fit(); }).observe(canvas);
 new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }).observe(loom);
