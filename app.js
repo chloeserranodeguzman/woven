@@ -137,7 +137,7 @@ let today = new Date(); // the day the rod was hung on. Every label counts from 
 const same = (a, b) => a.toDateString() === b.toDateString();
 const label = (day) => (same(day, today) ? 'Today' : day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })); // the same words on the rod and on the loom
 const long = (day) => day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-const kept = {}; // each day's cloth as you left it, until the page closes
+const kept = {}; // each day's cloth and mix as you left them, until the page closes
 function name() { // everything that says which day is on the loom
   $('#day').textContent = label(p.day);
   loom.setAttribute('aria-label', `${label(p.day)}. ${still ? 'Weave one pose on' : 'Pause'} the loom, where mini Chloe does yoga and threads run from her hands and feet into a patterned cloth`);
@@ -146,10 +146,14 @@ function name() { // everything that says which day is on the loom
 }
 function open(day) {
   if (p && same(day, p.day)) return; // it's on the loom already, with whatever was mixed into it
-  if (p) kept[p.day.toDateString()] = { how, beat };
+  if (p) kept[p.day.toDateString()] = { how, beat, mixing, fader };
   p = plan(0, day);
-  ({ how, beat } = kept[p.day.toDateString()] ?? { how: [], beat: p.beats * 1.62 }); // partway through a flow, on a cloth that's already growing
-  if (!playing) mixing = false; // a new day mixes itself, unless you're in the middle of a mix
+  const left = kept[p.day.toDateString()] ?? { how: [], beat: p.beats * 1.62, mixing: false, fader }; // partway through a flow, on a cloth that's already growing
+  ({ how, beat } = left);
+  if (!playing) { // a new day mixes itself and one you mixed has your mix, unless you're in the middle of another
+    ({ mixing, fader } = left);
+    if (mixing) point(fader);
+  }
   guide(); fit(); name();
 }
 const rod = Array.from({ length: 7 }, () => { // oldest first

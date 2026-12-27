@@ -108,6 +108,27 @@ for (const size of Object.keys(SIZES)) describe(size, () => {
   });
 });
 
+test('a day you mixed still has your mix when you come back to it', async () => {
+  const context = await fresh({ ...SIZES.laptop, reducedMotion: 'reduce' }), page = await context.newPage();
+  page.setDefaultTimeout(60_000);
+  await page.clock.setFixedTime(new Date(2026, 11, 27, 12)); // a day that mixes itself to the other city
+  await page.goto(site.address);
+  await page.waitForFunction(() => !document.querySelector('#late') && document.querySelector('#loom canvas').width > 300);
+  const fader = () => page.locator('#fader').inputValue(), press = (n) => page.locator('#week button').nth(n).click();
+  assert.equal(await fader(), '0');
+  await page.locator('#fader').fill('100');
+  const mixed = await picture(page);
+  await press(2);
+  assert.ok(!await page.locator('#hand').isVisible(), 'a day nobody touched mixes itself');
+  await press(6);
+  assert.equal(await fader(), '100');
+  assert.equal(await page.locator('#fader').getAttribute('aria-valuetext'), 'Barcelona');
+  assert.equal(await picture(page), mixed);
+  await page.locator('#hand').click();
+  assert.equal(await fader(), '0', 'and the day can have it back');
+  await context.close();
+});
+
 test('a page left open past midnight keeps each cloth with its own day', async () => {
   const context = await fresh({ ...SIZES.laptop, acceptDownloads: true, reducedMotion: 'reduce' }), page = await context.newPage();
   page.setDefaultTimeout(60_000);
