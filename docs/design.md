@@ -34,11 +34,11 @@ flowchart LR
 
 **Choice.** The date is turned into a number, and that number decides everything: which six of the seven other poses follow mountain and reach, which ones are mirrored, and the day's own mix. Everyone sees the same flow on the same day, and last week's cloths can be made again without saving them.
 
-**Code.** `dice` and `plan` in [flow.js](../flow.js).
+**Code.** `dice` and `plan` in [flow.js](../flow.js), `turnOver` in [app.js](../app.js).
 
-**Tests.** "everyone sees the same cloth on the same day", "another day gives another cloth, and yesterday is today a day later".
+**Tests.** "everyone sees the same cloth on the same day", "another day gives another cloth, and yesterday is today a day later", "a page left open past midnight keeps each cloth with its own day".
 
-**Limits.** The day is the visitor's own, so a new cloth starts at midnight where they are. Changing the poses or their order changes every past cloth too. The version on chloedegucci.com is a separate copy, and a change here doesn't reach it. Both copies test for the same flow on one fixed day.
+**Limits.** The day is the visitor's own, so a new cloth starts at midnight where they are. A page that is open then moves the rod on a day, and keeps the cloth on the loom under its own date. Changing the poses or their order changes every past cloth too. The version on chloedegucci.com is a separate copy, and a change here doesn't reach it. Both copies test for the same flow on one fixed day.
 
 ## 2. Work out, then draw
 
