@@ -108,6 +108,55 @@ for (const size of Object.keys(SIZES)) describe(size, () => {
   });
 });
 
+test('a page left open past midnight keeps each cloth with its own day', async () => {
+  const context = await fresh({ ...SIZES.laptop, acceptDownloads: true, reducedMotion: 'reduce' }), page = await context.newPage();
+  page.setDefaultTimeout(60_000);
+  await page.clock.install({ time: new Date(2026, 11, 26, 23, 50) });
+  await page.goto(site.address);
+  await page.waitForFunction(() => !document.querySelector('#late') && document.querySelector('#loom canvas').width > 300);
+  const flow = async () => (await words(page, '#flow')).split(': ')[1].split('.')[0];
+  const hung = (n) => page.locator('#week canvas').nth(n).evaluate((c) => c.toDataURL());
+  const saves = async () => (await Promise.all([page.waitForEvent('download'), page.locator('#save').click()]))[0].suggestedFilename();
+  await page.locator('#fader').fill('100');
+  const saturday = await flow(), cloth = await picture(page), hanging = await hung(6);
+  await page.clock.fastForward('20:00'); // ten past midnight, so it's Sunday
+
+  assert.equal(await words(page, '#day'), 'Sat 26', 'the loom still has Saturday, under its own name');
+  assert.equal(await flow(), saturday);
+  assert.equal(await picture(page), cloth);
+  assert.equal(await saves(), 'woven-2026-12-26.png');
+  assert.equal(await words(page, '#week button:nth-child(6)'), 'Sat 26');
+  assert.equal(await page.locator('#week button').nth(5).getAttribute('aria-pressed'), 'true');
+  assert.equal(await hung(5), hanging, 'and it hangs one place further');
+
+  await page.locator('#week button').nth(6).click(); // today, which is Sunday
+  assert.equal(await words(page, '#day'), 'Today');
+  assert.notEqual(await flow(), saturday);
+  assert.equal(await saves(), 'woven-2026-12-27.png');
+  await page.locator('#week button').nth(5).click();
+  assert.equal(await flow(), saturday);
+  assert.equal(await picture(page), cloth, 'Saturday is as it was left, mix and all');
+  assert.equal(await saves(), 'woven-2026-12-26.png');
+  await context.close();
+});
+
+test('a computer that slept past midnight opens the day its label said', async () => {
+  const context = await fresh({ ...SIZES.laptop, reducedMotion: 'reduce' }), page = await context.newPage();
+  page.setDefaultTimeout(60_000);
+  await page.clock.install({ time: new Date(2026, 11, 26, 23, 50) });
+  await page.goto(site.address);
+  await page.waitForFunction(() => !document.querySelector('#late') && document.querySelector('#loom canvas').width > 300);
+  const cloth = await page.locator('#week canvas').nth(5).evaluate((c) => c.toDataURL());
+  await page.clock.setSystemTime(new Date(2026, 11, 27, 8)); // the clock moves on, but no timer has run yet
+  assert.equal(await words(page, '#week button:nth-child(6)'), 'Fri 25');
+  await page.locator('#week button').nth(5).click();
+  assert.equal(await words(page, '#day'), 'Fri 25');
+  assert.equal(await words(page, '#week button:nth-child(5)'), 'Fri 25');
+  assert.equal(await page.locator('#week button').nth(4).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#week canvas').nth(4).evaluate((c) => c.toDataURL()), cloth);
+  await context.close();
+});
+
 test('with less motion nothing moves, and each press weaves one pose', async () => {
   const { page, context } = await open('laptop', { reducedMotion: 'reduce' });
   const first = await picture(page); await frames(page, 20);

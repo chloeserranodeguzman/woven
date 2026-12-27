@@ -133,34 +133,51 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && (pl
 
 // This week: a cloth for each day, hanging from a rod
 const days = $('#week');
-const label = (q, ago) => (ago ? q.day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) : 'Today'); // the same words on the rod and on the loom
-const kept = []; // each day's cloth as you left it, until the page closes
-let opened;
-function open(ago) {
-  if (ago === opened) return; // it's on the loom already, with whatever was mixed into it
-  if (p) kept[opened] = { how, beat };
-  opened = ago; p = plan(ago);
-  ({ how, beat } = kept[ago] ?? { how: [], beat: p.beats * 1.62 }); // partway through a flow, on a cloth that's already growing
-  if (!playing) mixing = false; // a new day mixes itself, unless you're in the middle of a mix
-  guide();
-  const when = p.day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-  $('#day').textContent = label(p, ago);
-  loom.setAttribute('aria-label', `${label(p, ago)}. ${still ? 'Weave one pose on' : 'Pause'} the loom, where mini Chloe does yoga and threads run from her hands and feet into a patterned cloth`);
-  $('#flow').textContent = `${ago ? `The flow for ${when}` : 'Today\'s flow'}: ${p.flow.join(', ')}. Then it starts again.`;
-  fit();
-  [...days.children].forEach((b, i) => b.setAttribute('aria-pressed', 6 - i === ago));
+let today = new Date(); // the day the rod was hung on. Every label counts from it, and turnOver() moves it on after midnight
+const same = (a, b) => a.toDateString() === b.toDateString();
+const label = (day) => (same(day, today) ? 'Today' : day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })); // the same words on the rod and on the loom
+const long = (day) => day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+const kept = {}; // each day's cloth as you left it, until the page closes
+function name() { // everything that says which day is on the loom
+  $('#day').textContent = label(p.day);
+  loom.setAttribute('aria-label', `${label(p.day)}. ${still ? 'Weave one pose on' : 'Pause'} the loom, where mini Chloe does yoga and threads run from her hands and feet into a patterned cloth`);
+  $('#flow').textContent = `${same(p.day, today) ? 'Today\'s flow' : `The flow for ${long(p.day)}`}: ${p.flow.join(', ')}. Then it starts again.`;
+  rod.forEach((b) => b.setAttribute('aria-pressed', same(b.day, p.day)));
 }
-for (let ago = 6; ago >= 0; ago--) {
-  const q = plan(ago), b = make('button', { type: 'button' }), c = make('canvas', {});
-  hang(c, q);
-  b.append(c, make('span', { textContent: label(q, ago) }));
-  b.setAttribute('aria-label', `${label(q, ago)}, the cloth for ${q.day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`);
+function open(day) {
+  if (p && same(day, p.day)) return; // it's on the loom already, with whatever was mixed into it
+  if (p) kept[p.day.toDateString()] = { how, beat };
+  p = plan(0, day);
+  ({ how, beat } = kept[p.day.toDateString()] ?? { how: [], beat: p.beats * 1.62 }); // partway through a flow, on a cloth that's already growing
+  if (!playing) mixing = false; // a new day mixes itself, unless you're in the middle of a mix
+  guide(); fit(); name();
+}
+const rod = Array.from({ length: 7 }, () => { // oldest first
+  const b = make('button', { type: 'button' });
+  b.append(make('canvas', {}), make('span', {}));
   b.addEventListener('click', () => {
-    open(ago); say(`${b.getAttribute('aria-label')} is on the loom`);
+    const { day } = b; // the day its label says, also when midnight just passed
+    turnOver(); open(day); say(`${label(day)}, the cloth for ${long(day)} is on the loom`);
     loom.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }); // on a phone it can be off screen
   });
-  days.append(b);
+  return b;
+});
+function week() {
+  rod.forEach((b, i) => {
+    const q = plan(6 - i, today); b.day = q.day;
+    hang(b.firstChild, q); b.lastChild.textContent = label(q.day);
+    b.setAttribute('aria-label', `${label(q.day)}, the cloth for ${long(q.day)}`);
+  });
 }
+let midnight;
+function turnOver() { // after midnight the rod moves on a day. The loom keeps the cloth it has, under that day's own name
+  const now = new Date();
+  clearTimeout(midnight); midnight = setTimeout(turnOver, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now + 50);
+  if (same(now, today)) return;
+  today = now; week(); name();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) turnOver(); }); // a sleeping computer or phone can miss midnight
+week(); days.append(...rod);
 
 $('.rack').scrollLeft = 1e4; // on a phone the rod is wider than the screen, and today hangs at its end
 
@@ -192,7 +209,7 @@ keep.addEventListener('click', () => {
   }); } catch (e) { unsaved(); }
 });
 
-open(0);
+open(today); turnOver();
 $('#late').remove(); // the words for when this file didn't load
 new ResizeObserver(() => { if (Math.round(canvas.clientWidth * sharp) !== W || Math.round(canvas.clientHeight * sharp) !== H) fit(); }).observe(canvas);
 new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }).observe(loom);
