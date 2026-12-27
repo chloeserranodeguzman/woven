@@ -103,6 +103,7 @@ for (const size of Object.keys(SIZES)) describe(size, () => {
     const two = (n) => `${n}`.padStart(2, 0);
     assert.equal(file.suggestedFilename(), `woven-${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}.png`);
     assert.equal(await words(page, '#save'), 'Saved');
+    assert.match(await words(page, '#hint'), /last whole flow/, 'and it says which cloth is in the picture');
     assert.deepEqual(wrong, []);
     await context.close();
   });
@@ -175,6 +176,56 @@ test('a computer that slept past midnight opens the day its label said', async (
   assert.equal(await words(page, '#week button:nth-child(5)'), 'Fri 25');
   assert.equal(await page.locator('#week button').nth(4).getAttribute('aria-pressed'), 'true');
   assert.equal(await page.locator('#week canvas').nth(4).evaluate((c) => c.toDataURL()), cloth);
+  await context.close();
+});
+
+test('the loom pauses with a button you can see', async () => {
+  const { page, context, wrong } = await open('laptop');
+  assert.equal(await words(page, '#rest'), 'Pause the loom');
+  await page.locator('#rest').click();
+  assert.equal(await page.locator('#loom').getAttribute('aria-pressed'), 'true');
+  assert.equal(await words(page, '#rest'), 'Go on weaving');
+  const held = await picture(page); await frames(page, 20);
+  assert.equal(await picture(page), held);
+  await page.locator('#rest').click();
+  await until(async () => await picture(page) !== held, 'the loom to go on');
+  await page.locator('#loom').click(); // the loom itself still does the same
+  assert.equal(await words(page, '#rest'), 'Go on weaving');
+  assert.deepEqual(wrong, []);
+  await context.close();
+  const less = await open('laptop', { reducedMotion: 'reduce' }); // nothing moves by itself there, so there is nothing to pause
+  assert.ok(!await less.page.locator('#rest').isVisible());
+  await less.context.close();
+});
+
+test('the cloth fits again when the window changes size or moves to a sharper screen', async () => {
+  const { page, context, wrong } = await open('laptop');
+  const fits = (sharp) => page.waitForFunction((s) => { const c = document.querySelector('#loom canvas'); return c.width === Math.round(c.clientWidth * s) && c.height === Math.round(c.clientHeight * s); }, sharp);
+  const screen = await context.newCDPSession(page);
+  for (const [width, height] of [[390, 844], [768, 1024], [1024, 768], [1280, 800]]) {
+    await page.setViewportSize({ width, height }); await fits(1);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `nothing sticks out at ${width}`);
+    const top = async (what) => (await page.locator(what).boundingBox()).y;
+    assert.equal(await top('#save'), await top('#play'), `the buttons share a row at ${width}`);
+  }
+  await screen.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 2, mobile: false });
+  await fits(2);
+  await screen.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await fits(1);
+  assert.deepEqual(wrong, []);
+  await context.close();
+});
+
+test('a scroll that starts on the crossfader leaves the mix to the day', async () => {
+  const { page, context } = await open('phone');
+  await page.locator('#fader').scrollIntoViewIfNeeded();
+  const { x, y, width, height } = await page.locator('#fader').boundingBox(), from = await page.evaluate(() => scrollY);
+  const finger = await context.newCDPSession(page);
+  await finger.send('Input.synthesizeScrollGesture', { x: x + width / 2, y: y + height / 2, yDistance: -200, gestureSourceType: 'touch' });
+  assert.ok(await page.evaluate(() => scrollY) > from, 'the page moved');
+  assert.ok(!await page.locator('#hand').isVisible());
+  await page.locator('#fader').tap(); // a real press still takes over
+  await page.locator('#hand').waitFor();
   await context.close();
 });
 

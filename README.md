@@ -13,7 +13,7 @@ A yoga class turned into cloth. Mini Chloe moves through a flow on a loom, and h
 - **The crossfader** picks the dye: green and mint for San Francisco, berry and yellow for Barcelona. A sharp cut leaves a hard line in the cloth, and a slow blend alternates the two.
 - **The cloths on the rod** are from the past week. Pick one to open it. What you mixed into a day stays there until you close the page. On a phone, slide the rod to see them all.
 - **Save this cloth** makes a picture of the last whole flow, from the first row of a name, with the date on it.
-- **Press the loom** to pause it. If your device asks for less motion, each press weaves one pose instead.
+- **Press the loom**, or **Pause the loom** under it, to pause it. If your device asks for less motion, each press weaves one pose instead.
 
 ## How it works
 

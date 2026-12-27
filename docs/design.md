@@ -21,7 +21,7 @@ flowchart LR
 | [1. The date is the only seed](#1-the-date-is-the-only-seed) | Yes | The website has its own copy |
 | [2. Work out, then draw](#2-work-out-then-draw) | Yes | Looks are checked by eye |
 | [3. A pose is nine angles](#3-a-pose-is-nine-angles) | Partly | Whether a pose looks right is checked by eye |
-| [4. The cloth remembers what you did](#4-the-cloth-remembers-what-you-did) | Yes | Only until the page closes |
+| [4. The cloth remembers what you did](#4-the-cloth-remembers-what-you-did) | Yes | Only until the page closes, and the page says so |
 | [5. The day mixes until you take over](#5-the-day-mixes-until-you-take-over) | Yes | None known |
 | [6. The sound is made live](#6-the-sound-is-made-live) | Partly | Nobody checks the notes automatically |
 | [7. Stillness is a full version](#7-stillness-is-a-full-version) | Yes | None known |
@@ -72,9 +72,9 @@ flowchart LR
 
 **Code.** `how`, `kept`, `again` and `picture` in [app.js](../app.js), `wholeFlow` in [cloth.js](../cloth.js).
 
-**Tests.** "the crossfader dyes the cloth, each day keeps its own, and the day can have it back", "the saved picture holds whole poses, wherever the loom is".
+**Tests.** "the crossfader dyes the cloth, each day keeps its own, and the day can have it back", "the saved picture holds whole poses, wherever the loom is", "the cloth fits again when the window changes size or moves to a sharper screen".
 
-**Limits.** Closing the page forgets it. Nothing is stored in the browser. No test changes the size of the window.
+**Limits.** Closing the page forgets it. Nothing is stored in the browser, and the line under the mixer says so.
 
 ## 5. The day mixes until you take over
 
@@ -104,7 +104,7 @@ flowchart LR
 
 **Problem.** For people who ask their device for less motion, a frozen page would leave out the best part.
 
-**Choice.** Nothing moves by itself, and each press weaves one whole pose. The crossfader dyes the cloth at once. For everyone else, it only runs while it is on screen, and pressing the loom pauses it, with its music.
+**Choice.** Nothing moves by itself, and each press weaves one whole pose. The crossfader dyes the cloth at once. For everyone else, it only runs while it is on screen, and pressing the loom, or Pause the loom under it, pauses it, with its music.
 
 **Code.** `still`, `run` and `pause` in [app.js](../app.js).
 

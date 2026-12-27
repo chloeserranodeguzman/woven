@@ -24,10 +24,11 @@ function point(m) { // the crossfader sits where the dye is, also while the day 
 }
 
 const again = (n) => weave(p, woven - n, cols, how[n].mix, how[n].ears); // row n of the cloth, as it was woven
+const density = () => Math.min(2, devicePixelRatio || 1); // more changes nothing you can see
 function fit() { // size everything, and weave the cloth so far
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w) return;
-  sharp = Math.min(2, devicePixelRatio || 1);
+  sharp = density();
   W = canvas.width = Math.round(w * sharp); H = canvas.height = Math.round(h * sharp);
   cols = Math.max(63, Math.min(171, Math.round(w / 6.4))) | 1; wide = W / cols; tall = Math.max(2, Math.round(wide * .84)); edge = Math.round(H * .52);
   woven = Math.floor(beat * ROWS);
@@ -39,6 +40,7 @@ function fit() { // size everything, and weave the cloth so far
 }
 
 function draw() {
+  if (density() !== sharp) return fit(); // the window moved to a sharper screen, or the page was zoomed
   const line = beat * ROWS, ears = playing ? Mix.levels() : null, mix = mixNow();
   if (!mixing) point(mix);
   while (woven < Math.floor(line)) { // a new row: everything moves down one, and it goes on top
@@ -79,14 +81,16 @@ const say = (text) => { $('#said').textContent = text; };
 let trouble;
 function guide() { // what the line says when nothing went wrong
   clearTimeout(trouble); hand.hidden = !mixing;
-  hint.textContent = mixing ? 'You’re mixing this cloth.' : playing ? 'The day is mixing. Move the crossfader to take over.' : `Play the mix and move the crossfader: the cloth remembers what you did. Press the loom to ${still ? 'weave one pose' : 'pause it'}.`;
+  hint.textContent = mixing ? 'You’re mixing this cloth.' : playing ? 'The day is mixing. Move the crossfader to take over.' : `Play the mix and move the crossfader: the cloth remembers what you did until you close the page.${still ? ' Press the loom to weave one pose.' : ''}`;
 }
-function sorry(text) { guide(); hint.textContent = text; say(text); trouble = setTimeout(guide, 8000); }
+function tell(text) { guide(); hint.textContent = text; trouble = setTimeout(guide, 8000); }
+function sorry(text) { tell(text); say(text); }
 
 // It runs only while it's on screen, and a tap pauses it
+const rest = $('#rest');
 let frame, last = 0, seen = false, held = false; // held: the mix is waiting for the loom to go on
 function pause(on) { // the mix stops with the loom, and comes back with it
-  loom.setAttribute('aria-pressed', on); say(on ? 'Paused' : 'Weaving'); run();
+  loom.setAttribute('aria-pressed', on); rest.textContent = on ? 'Go on weaving' : 'Pause the loom'; say(on ? 'Paused' : 'Weaving'); run();
   if (on && playing) { held = true; music(false); } else if (!on && held) { held = false; music(true); }
 }
 function run() {
@@ -97,13 +101,18 @@ function run() {
   frame = requestAnimationFrame(loop);
 }
 if (still) { // nothing moves by itself, so there is nothing to pause: each press weaves one pose, all at once
-  loom.removeAttribute('aria-pressed');
+  loom.removeAttribute('aria-pressed'); rest.hidden = true;
   loom.addEventListener('click', () => { beat += POSE; draw(); say(`Woven: ${p.flow[Math.floor(beat / POSE) % p.flow.length]}`); });
-} else loom.addEventListener('click', () => pause(!paused()));
+} else [loom, rest].forEach((b) => b.addEventListener('click', () => pause(!paused())));
 
 // The mixer
 const take = () => { mixing = true; fader = knob.value / 100; guide(); }; // from here on the visitor mixes, starting where the day's mix was
-knob.addEventListener('pointerdown', take);
+let before; // the mix as it was when a finger came down
+knob.addEventListener('pointerdown', () => { before = { mixing, fader, how }; take(); });
+knob.addEventListener('pointercancel', () => { // the finger was scrolling the page, so it never meant the crossfader
+  ({ mixing, fader } = before); point(mixNow()); guide();
+  if (still) { ({ how } = before); fit(); } else if (paused()) { posed = -1; draw(); }
+});
 knob.addEventListener('input', () => {
   take(); Mix.fade(fader); knob.setAttribute('aria-valuetext', place(fader));
   if (still) { how = how.map(() => ({ mix: fader })); fit(); } // a still cloth takes the new dye all at once
@@ -190,7 +199,7 @@ const keep = $('#save'), ask = keep.textContent;
 let back;
 function saved() { // say so for two seconds, on the button and to screen readers
   keep.style.minWidth = `${keep.offsetWidth}px`; // so the shorter word doesn't move the buttons
-  keep.textContent = 'Saved'; say('Saved');
+  keep.textContent = 'Saved'; say('Saved. The picture has the last whole flow'); tell('Saved. The picture has the last whole flow, so it can differ a little from the loom.');
   clearTimeout(back); back = setTimeout(() => { keep.textContent = ask; say(''); keep.style.minWidth = ''; }, 2000);
 }
 const unsaved = () => sorry('The picture couldn’t be saved. Try once more.');

@@ -28,14 +28,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 #save{--edge:inset 0 0 0 2px var(--ink);background:var(--cream)}
 #play{min-width:11.25rem} /* room for the longer words, so the crossfader stays put */
 #hint{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:2.75rem;font-size:1rem;text-wrap:pretty}
-#hand{min-height:44px;padding:0 4px;border:0;background:none;font-weight:800;text-decoration:underline 2px;text-underline-offset:4px}
-#hand[hidden]{display:none}
+#hint button{min-height:44px;padding:0 4px;border:0;background:none;font-weight:800;text-decoration:underline 2px;text-underline-offset:4px}
+#hint [hidden]{display:none}
 #play.on{background:var(--ink);color:var(--cream)}
 #play.on::before{content:"";display:inline-block;width:10px;height:10px;margin-right:9px;border-radius:50%;background:var(--red);animation:beat var(--beat) ease-out infinite}
 @keyframes beat{from{transform:scale(1.5)}to{transform:scale(.8)}}
 @media(prefers-reduced-motion:reduce){.bar button{transition:none}#play.on::before{animation:none}}
 .city abbr{display:none;text-decoration:none}
-label{container-type:inline-size;display:flex;flex:1 1 280px;align-items:center;gap:14px;font-weight:650}
+label{container-type:inline-size;display:flex;flex:1 1 210px;align-items:center;gap:14px;font-weight:650}
 input{flex:1;min-width:90px;height:44px;border-radius:12px;appearance:none;cursor:pointer;background:linear-gradient(90deg,#144a38,#c42a60) center/100% 12px no-repeat} /* the ground colours in cloth.js */
 @media(pointer:coarse){:root{--thumb:38px}} /* wide enough for a finger */
 input::-webkit-slider-thumb{appearance:none;width:var(--thumb,26px);height:38px;border-radius:9px;background:var(--cream);box-shadow:0 0 0 2px var(--ink),0 5px 0 #a87468}
