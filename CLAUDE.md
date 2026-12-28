@@ -10,7 +10,7 @@ The README says how it works and what each file does.
 
 ## Never
 
-- Make the cloth depend on anything but the date and the crossfader. Everyone has to see the same flow on the same day.
+- Make the cloth depend on anything but the date. Everyone has to see the same flow on the same day.
 - Put anything private in this repository.
 
 ## How code is written here

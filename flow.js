@@ -1,5 +1,7 @@
 // The yoga. A flow is picked by the date, and body() says where every joint is at any moment.
 
+import { on } from './holidays.js';
+
 const RAD = Math.PI / 180;
 export const mod = (a, b) => ((a % b) + b) % b;
 const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -22,11 +24,20 @@ const dice = (seed) => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(s
 
 export function plan(ago, today = new Date()) { // the flow for a day: the same all day, for everyone
   const day = new Date(today); day.setHours(12, 0, 0, 0); day.setDate(day.getDate() - ago);
-  const roll = dice(day.getFullYear() * 10000 + (day.getMonth() + 1) * 100 + day.getDate()), names = Object.keys(POSES).slice(2);
-  for (let i = names.length - 1; i; i--) { const j = Math.floor(roll() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
-  const flow = ['mountain', 'reach', ...names.slice(0, 6)], shift = roll() * Math.PI * 2, pace = .8 + roll() * .5;
-  return { day, flow, poses: flow.map((n, i) => (i > 1 && roll() < .5 ? mirrored(POSES[n]) : POSES[n])), beats: flow.length * POSE,
-    mix: (beat) => clamp(.5 + .62 * Math.sin(beat / POSE * pace + shift)) }; // the day's own mix, for the cloth nobody was here to dye
+  const roll = dice(day.getFullYear() * 10000 + (day.getMonth() + 1) * 100 + day.getDate()), names = Object.keys(POSES), any = (list) => list[Math.floor(roll() * list.length)];
+  const rest = [], length = 8 + Math.floor(roll() * 5); // how many poses come after mountain and reach
+  while (rest.length < length) { // every pose once before one comes back, and never the same one twice in a row
+    const bag = names.slice(2);
+    for (let i = bag.length - 1; i; i--) { const j = Math.floor(roll() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+    if (bag[0] === rest.at(-1)) bag.reverse();
+    rest.push(...bag);
+  }
+  const flow = [...names.slice(0, 2), ...rest.slice(0, length)], shift = roll() * Math.PI * 2, pace = .5 + roll() * 1.7, holiday = on(day);
+  return { day, flow, holiday, beats: flow.length * POSE, poses: flow.map((n, i) => (i > 1 && roll() < .5 ? mirrored(POSES[n]) : POSES[n])),
+    words: flow.map((n, i) => (holiday && i % 2 ? holiday.says : n.toUpperCase())), // on a holiday every other band says so
+    looks: flow.map(() => ({ wide: roll() < .3 ? 2 : 1, slip: Math.floor(roll() * 9), swap: roll() < .4, side: roll() < .5 ? any(names) : null, from: 12 + Math.floor(roll() * 14) })), // how each pose is woven that day, see weave()
+    lines: 130 + Math.floor(roll() * 90), // rows of the cloth on the rod
+    mix: (beat) => clamp(.5 + .62 * Math.sin(beat / POSE * pace + shift)) }; // the day's own mix of the two dyes: 0 is San Francisco, 1 is Barcelona
 }
 
 // Where her joints are. 0 head, 1 neck, 2 hips, 3 and 4 left elbow and hand, 5 and 6 right, 7 and 8 left knee and foot, 9 and 10 right, 11 and 12 shoulders, 13 and 14 tops of the legs

@@ -8,10 +8,7 @@ A yoga class turned into cloth. Mini Chloe moves through a flow on a loom, and h
 
 ## What you can do
 
-- **Play the mix** starts two loops that are synthesized live in your browser. There are no audio files here. The bass brightens the rows and the hi-hats add glitter.
-- **Let the day mix** hands the crossfader back, and the day goes on with its own mix.
-- **The crossfader** picks the dye: green and mint for San Francisco, berry and yellow for Barcelona. A sharp cut leaves a hard line in the cloth, and a slow blend alternates the two.
-- **The cloths on the rod** are from the past week. Pick one to open it. What you mixed into a day stays there until you close the page. On a phone, slide the rod to see them all.
+- **The cloths on the rod** are from the past week. Pick one to open it. On a phone, slide the rod to see them all.
 - **Save this cloth** makes a picture of the last whole flow, from the first row of a name, with the date on it.
 - **Press the loom** to pause it. If your device asks for less motion, each press weaves one pose instead.
 
@@ -19,17 +16,17 @@ A yoga class turned into cloth. Mini Chloe moves through a flow on a loom, and h
 
 [Why it is built this way](docs/design.md) has the choices behind it, and [the journey](docs/journey.md) is one drawing of what you can do.
 
-1. **The date is the seed.** It shuffles the poses, mirrors some of them, and picks the mix the cloth follows until you touch the crossfader. Everyone sees the same flow on the same day.
+1. **The date is the seed.** It shuffles the poses, mirrors some of them, and picks how the colours change. Everyone sees the same cloth on the same day.
 2. **A pose is nine angles.** Moving between two poses blends the angles, so hands and feet travel in arcs. From the angles it works out where 15 joints are.
-3. **A row of cloth is a moment.** There are three rows for each beat, at 104 beats a minute. Each pose starts with its name, woven in letters five stitches wide, and then its own pattern. Her hands and feet each leave a thread where they were at that moment. The whole flow is 192 rows.
-4. **The two cities share the rows.** With the crossfader in the middle, half the rows are dyed in each city's colours, spread evenly so they never clump.
+3. **A row of cloth is a moment.** There are three rows for each beat, at 104 beats a minute, though there is no sound. Each pose starts with its name, woven in letters five stitches wide, and then its own pattern. Her hands and feet each leave a thread where they were at that moment. A whole flow is 240 to 336 rows. On a holiday in San Francisco or Barcelona, every other band says the holiday instead.
+4. **Two cities share the rows.** Green and mint are San Francisco, berry and yellow are Barcelona. The day moves slowly from one to the other. Halfway, each city dyes half the rows, spread evenly so they never clump.
 
 | File | What it does |
 | --- | --- |
 | `flow.js` | The poses, the flow for each day, and where every joint is |
+| `holidays.js` | The holidays, when each one is, and what the cloth says that day. The dates of Lunar New Year are a list that ends in 2040 |
 | `cloth.js` | The pattern each pose weaves, the letters, the colours, the threads, and drawing the stitches and the hanging cloths |
 | `chloe.js` | Mini Chloe, drawn by hand in SVG, and putting her in a pose |
-| `audio.js` | The mix, and how loud its bass, mids and highs are |
 | `app.js` | The loom, the buttons, the week on its rod and the saved picture |
 
 It's plain JavaScript and Canvas, with no libraries and no build step. It only moves while it's on screen, and for people who ask for less motion it stays still until they press it.
