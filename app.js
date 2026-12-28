@@ -135,9 +135,9 @@ $('.rack').scrollLeft = 1e4; // on a phone the rod is wider than the screen, and
 // Save the last whole flow as a picture
 const keep = $('#save'), ask = keep.textContent;
 let back;
-function saved() { // say so for two seconds, on the button and to screen readers
+function ready() { // say so for two seconds, on the button and to screen readers. Not "Saved": an iPhone still asks what to do with it
   keep.style.minWidth = `${keep.offsetWidth}px`; // so the shorter word doesn't move the buttons
-  keep.textContent = 'Saved'; say('Saved');
+  keep.textContent = 'Picture ready'; say('Picture ready');
   clearTimeout(back); back = setTimeout(() => { keep.textContent = ask; say(''); keep.style.minWidth = ''; }, 2000);
 }
 const unsaved = () => sorry('The picture couldn’t be saved. Try once more.');
@@ -156,7 +156,7 @@ keep.addEventListener('click', () => {
     if (!file) return unsaved(); // the browser had no room for it
     const two = (n) => `${n}`.padStart(2, 0), a = make('a', { href: URL.createObjectURL(file), download: `woven-${p.day.getFullYear()}-${two(p.day.getMonth() + 1)}-${two(p.day.getDate())}.png` });
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    saved();
+    ready();
   }); } catch (e) { unsaved(); }
 });
 

@@ -54,6 +54,7 @@ for (const size of Object.keys(SIZES)) describe(size, () => {
   test('today’s cloth is on the loom, and nothing is wrong', async () => {
     const { page, context, wrong } = await open(size);
     assert.equal(await shown(page), 'Today');
+    assert.ok(await page.locator('#day').evaluate((e) => { const r = e.getBoundingClientRect(); return document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).indexOf(e) === 0; }), 'the day is in front of her hands');
     assert.match(await words(page, '#flow'), /^Today's flow: mountain, reach/);
     assert.equal(await page.locator('#week button').count(), 7);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
@@ -96,7 +97,7 @@ for (const size of Object.keys(SIZES)) describe(size, () => {
     const day = new Date(); day.setDate(day.getDate() - 1);
     const two = (n) => `${n}`.padStart(2, 0);
     assert.equal(file.suggestedFilename(), `woven-${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}.png`);
-    assert.equal(await words(page, '#save'), 'Saved');
+    assert.equal(await words(page, '#save'), 'Picture ready');
     assert.deepEqual(wrong, []);
     await context.close();
   });
