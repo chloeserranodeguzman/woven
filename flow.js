@@ -26,7 +26,7 @@ export function plan(ago, today = new Date()) { // the flow for a day: the same 
   for (let i = names.length - 1; i; i--) { const j = Math.floor(roll() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
   const flow = ['mountain', 'reach', ...names.slice(0, 6)], shift = roll() * Math.PI * 2, pace = .8 + roll() * .5;
   return { day, flow, poses: flow.map((n, i) => (i > 1 && roll() < .5 ? mirrored(POSES[n]) : POSES[n])), beats: flow.length * POSE,
-    mix: (beat) => clamp(.5 + .62 * Math.sin(beat / POSE * pace + shift)) }; // the day's own mix, for the cloth nobody was here to dye
+    mix: (beat) => clamp(.5 + .62 * Math.sin(beat / POSE * pace + shift)) }; // the day's own mix of the two dyes: 0 is San Francisco, 1 is Barcelona
 }
 
 // Where her joints are. 0 head, 1 neck, 2 hips, 3 and 4 left elbow and hand, 5 and 6 right, 7 and 8 left knee and foot, 9 and 10 right, 11 and 12 shoulders, 13 and 14 tops of the legs

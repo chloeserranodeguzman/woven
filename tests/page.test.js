@@ -62,35 +62,28 @@ for (const size of Object.keys(SIZES)) describe(size, () => {
     await context.close();
   });
 
-  test('the crossfader dyes the cloth, each day keeps its own, and the day can have it back', async () => {
-    const { page, context, wrong } = await open(size, { reducedMotion: 'reduce' }); // a still cloth takes the dye at once, so it can be compared
-    const own = await picture(page), at = await page.locator('#fader').inputValue();
-    await page.locator('#fader').fill('0'); const green = await picture(page);
-    await page.locator('#fader').fill('100'); const red = await picture(page);
-    assert.notEqual(green, red);
+  test('each day has its own cloth, and today is as it was left', async () => {
+    const { page, context, wrong } = await open(size, { reducedMotion: 'reduce' }); // a still cloth, so it can be compared
+    const own = await picture(page);
+    await page.locator('#loom').click(); const further = await picture(page);
+    assert.notEqual(further, own);
     await page.locator('#week button').nth(2).click();
     assert.equal(await words(page, '#day'), await words(page, '#week button:nth-child(3)'));
-    assert.notEqual(await picture(page), red);
+    assert.notEqual(await picture(page), further);
     await page.locator('#week button').nth(6).click();
-    assert.equal(await picture(page), red, 'today is as it was left');
-    await page.locator('#fader').fill('100'); await page.locator('#hand').click();
-    assert.equal(await page.locator('#fader').inputValue(), at);
-    assert.equal(await picture(page), own);
+    assert.equal(await picture(page), further);
     assert.deepEqual(wrong, []);
     await context.close();
   });
 
-  test('the mix plays and stops, and waits while the loom is paused', async () => {
+  test('a press pauses the loom, and another sets it going again', async () => {
     const { page, context, wrong } = await open(size);
-    const says = (text) => page.waitForFunction((t) => document.querySelector('#play').textContent === t, text);
-    await page.locator('#play').click(); await says('Stop the mix');
-    await page.locator('#loom').click(); await says('Play the mix');
+    await page.locator('#loom').click();
     assert.equal(await page.locator('#loom').getAttribute('aria-pressed'), 'true');
     const held = await picture(page); await frames(page, 20);
     assert.equal(await picture(page), held, 'nothing moves');
-    await page.locator('#loom').click(); await says('Stop the mix');
+    await page.locator('#loom').click();
     await until(async () => await picture(page) !== held, 'the loom to go on');
-    await page.locator('#play').click(); await says('Play the mix');
     assert.deepEqual(wrong, []);
     await context.close();
   });
@@ -108,27 +101,6 @@ for (const size of Object.keys(SIZES)) describe(size, () => {
   });
 });
 
-test('a day you mixed still has your mix when you come back to it', async () => {
-  const context = await fresh({ ...SIZES.laptop, reducedMotion: 'reduce' }), page = await context.newPage();
-  page.setDefaultTimeout(60_000);
-  await page.clock.setFixedTime(new Date(2026, 11, 27, 12)); // a day that mixes itself to the other city
-  await page.goto(site.address);
-  await page.waitForFunction(() => !document.querySelector('#late') && document.querySelector('#loom canvas').width > 300);
-  const fader = () => page.locator('#fader').inputValue(), press = (n) => page.locator('#week button').nth(n).click();
-  assert.equal(await fader(), '0');
-  await page.locator('#fader').fill('100');
-  const mixed = await picture(page);
-  await press(2);
-  assert.ok(!await page.locator('#hand').isVisible(), 'a day nobody touched mixes itself');
-  await press(6);
-  assert.equal(await fader(), '100');
-  assert.equal(await page.locator('#fader').getAttribute('aria-valuetext'), 'Barcelona');
-  assert.equal(await picture(page), mixed);
-  await page.locator('#hand').click();
-  assert.equal(await fader(), '0', 'and the day can have it back');
-  await context.close();
-});
-
 test('a page left open past midnight keeps each cloth with its own day', async () => {
   const context = await fresh({ ...SIZES.laptop, acceptDownloads: true, reducedMotion: 'reduce' }), page = await context.newPage();
   page.setDefaultTimeout(60_000);
@@ -138,7 +110,6 @@ test('a page left open past midnight keeps each cloth with its own day', async (
   const flow = async () => (await words(page, '#flow')).split(': ')[1].split('.')[0];
   const hung = (n) => page.locator('#week canvas').nth(n).evaluate((c) => c.toDataURL());
   const saves = async () => (await Promise.all([page.waitForEvent('download'), page.locator('#save').click()]))[0].suggestedFilename();
-  await page.locator('#fader').fill('100');
   const saturday = await flow(), cloth = await picture(page), hanging = await hung(6);
   await page.clock.fastForward('20:00'); // ten past midnight, so it's Sunday
 
@@ -156,7 +127,7 @@ test('a page left open past midnight keeps each cloth with its own day', async (
   assert.equal(await saves(), 'woven-2026-12-27.png');
   await page.locator('#week button').nth(5).click();
   assert.equal(await flow(), saturday);
-  assert.equal(await picture(page), cloth, 'Saturday is as it was left, mix and all');
+  assert.equal(await picture(page), cloth, 'Saturday is as it was left');
   assert.equal(await saves(), 'woven-2026-12-26.png');
   await context.close();
 });
@@ -187,11 +158,8 @@ test('with less motion nothing moves, and each press weaves one pose', async () 
   await context.close();
 });
 
-test('it says so when the sound or the picture fails, or the loom can’t start', async () => {
-  const { page, context } = await open('laptop', { broken: () => { AudioContext.prototype.resume = () => Promise.reject(new Error('blocked')); HTMLCanvasElement.prototype.toBlob = (give) => give(null); } });
-  await page.locator('#play').click();
-  await page.locator('#hint', { hasText: 'The sound didn’t start' }).waitFor();
-  assert.equal(await words(page, '#play'), 'Play the mix');
+test('it says so when the picture fails, or the loom can’t start', async () => {
+  const { page, context } = await open('laptop', { broken: () => { HTMLCanvasElement.prototype.toBlob = (give) => give(null); } });
   await page.locator('#save').click();
   await page.locator('#hint', { hasText: 'couldn’t be saved' }).waitFor();
   await context.close();
@@ -199,6 +167,6 @@ test('it says so when the sound or the picture fails, or the loom can’t start'
   const plain = await fresh({ javaScriptEnabled: false }), bare = await plain.newPage();
   await bare.goto(site.address);
   assert.ok(await bare.locator('.still').evaluate((i) => i.naturalWidth > 0));
-  assert.ok(!await bare.locator('#play').isVisible());
+  assert.ok(!await bare.locator('#save').isVisible());
   await plain.close();
 });

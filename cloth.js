@@ -40,19 +40,17 @@ function lettered(word, x, y) {
 export const wholeFlow = (newest) => Math.floor((newest + 1) / (POSE * ROWS)) * POSE * ROWS - 1;
 
 // One row of cloth, as a colour for each stitch
-export function weave(p, i, cols, mix, ears) {
+export function weave(p, i, cols) {
   const beat = i / ROWS, name = p.flow[mod(Math.floor(beat / POSE), p.flow.length)], at = mod(i, POSE * ROWS), middle = (cols - 1) / 2;
-  const [ground, pattern, accent] = CITIES[turn(i >> 1) < mix ? 1 : 0];
+  const [ground, pattern, accent] = CITIES[turn(i >> 1) < p.mix(beat) ? 1 : 0];
   const word = name.toUpperCase(), from = Math.round(middle - (word.length * 6 - 1) / 2), to = from + word.length * 6 - 2; // the first and last stitch of the name
   const band = at < NAME, trim = at === 0 || at === NAME - 1, inside = at > 1 && at < NAME - 2; // each pose starts with its name
-  const kick = ears ? ears.bass * (i % ROWS ? 10 : 70) : 0, glitter = ears ? ears.high * .16 : 0;
   const row = Array.from({ length: cols }, (_, x) => {
     const out = Math.floor(Math.abs(x - middle));
     if (trim) return pattern;
     if (band && x > from - 4 && x < to + 4) return inside && lettered(word, x - from, NAME - 3 - at) ? CREAM : INK;
     if (band) return inside && (out + at) % 6 < 2 ? pattern : INK;
-    if (glitter && speck(x, i) < glitter) return CREAM;
-    return [ground, pattern, accent][PATTERNS[name](out, at + 240)].map((v) => Math.min(255, v + kick));
+    return [ground, pattern, accent][PATTERNS[name](out, at + 240)];
   });
   const now = body(p, beat), before = body(p, beat - 1 / ROWS);
   THREADS.forEach(([j, colour]) => {
@@ -76,5 +74,5 @@ export function hang(canvas, p) {
   canvas.width = 285; canvas.height = LINES * 4 + FRINGE;
   const pen = canvas.getContext('2d'), top = Math.floor(p.beats * ROWS * 1.62), dye = CITIES[p.mix((top - LINES) / ROWS) > .5 ? 1 : 0];
   for (let x = 0; x < 57; x++) { pen.fillStyle = rgb(dye[x % 4 === 1 ? 1 : 0], 1, 0); pen.fillRect(x * 5 + 1, LINES * 4 - 2, 3, FRINGE * (.7 + speck(x, p.day.getDate()) * .3)); }
-  for (let y = 0; y < LINES; y++) stitch(pen, weave(p, top - y, 57, p.mix((top - y) / ROWS)), y * 4, 5, 4, top - y);
+  for (let y = 0; y < LINES; y++) stitch(pen, weave(p, top - y, 57), y * 4, 5, 4, top - y);
 }
