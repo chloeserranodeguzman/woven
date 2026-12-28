@@ -47,12 +47,13 @@ async function open(size, { broken, ...options } = {}) { // broken: runs in the 
   return { page, context, wrong };
 }
 const words = (page, what) => page.locator(what).innerText();
+const shown = async (page) => (await words(page, '#day')).split(',')[0]; // the day on the loom, without a holiday's name
 const picture = (page) => page.locator('#loom canvas').evaluate((c) => c.toDataURL());
 
 for (const size of Object.keys(SIZES)) describe(size, () => {
   test('today’s cloth is on the loom, and nothing is wrong', async () => {
     const { page, context, wrong } = await open(size);
-    assert.equal(await words(page, '#day'), 'Today');
+    assert.equal(await shown(page), 'Today');
     assert.match(await words(page, '#flow'), /^Today's flow: mountain, reach/);
     assert.equal(await page.locator('#week button').count(), 7);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
@@ -68,7 +69,7 @@ for (const size of Object.keys(SIZES)) describe(size, () => {
     await page.locator('#loom').click(); const further = await picture(page);
     assert.notEqual(further, own);
     await page.locator('#week button').nth(2).click();
-    assert.equal(await words(page, '#day'), await words(page, '#week button:nth-child(3)'));
+    assert.equal(await shown(page), await words(page, '#week button:nth-child(3)'));
     assert.notEqual(await picture(page), further);
     await page.locator('#week button').nth(6).click();
     assert.equal(await picture(page), further);
@@ -113,7 +114,7 @@ test('a page left open past midnight keeps each cloth with its own day', async (
   const saturday = await flow(), cloth = await picture(page), hanging = await hung(6);
   await page.clock.fastForward('20:00'); // ten past midnight, so it's Sunday
 
-  assert.equal(await words(page, '#day'), 'Sat 26', 'the loom still has Saturday, under its own name');
+  assert.equal(await words(page, '#day'), 'Sat 26, Sant Esteve', 'the loom still has Saturday, under its own name');
   assert.equal(await flow(), saturday);
   assert.equal(await picture(page), cloth);
   assert.equal(await saves(), 'woven-2026-12-26.png');
@@ -142,7 +143,7 @@ test('a computer that slept past midnight opens the day its label said', async (
   await page.clock.setSystemTime(new Date(2026, 11, 27, 8)); // the clock moves on, but no timer has run yet
   assert.equal(await words(page, '#week button:nth-child(6)'), 'Fri 25');
   await page.locator('#week button').nth(5).click();
-  assert.equal(await words(page, '#day'), 'Fri 25');
+  assert.equal(await words(page, '#day'), 'Fri 25, Christmas');
   assert.equal(await words(page, '#week button:nth-child(5)'), 'Fri 25');
   assert.equal(await page.locator('#week button').nth(4).getAttribute('aria-pressed'), 'true');
   assert.equal(await page.locator('#week canvas').nth(4).evaluate((c) => c.toDataURL()), cloth);

@@ -4,7 +4,7 @@ Written on December 26, 2026, from the code. The [README](../README.md) says wha
 
 ```mermaid
 flowchart LR
-  DAY["The date"] -->|"seed"| PLAN["flow.js: plan()<br/>eight poses and<br/>how its colours change"]
+  DAY["The date"] -->|"seed"| PLAN["flow.js: plan()<br/>ten to fourteen poses and<br/>how its colours change"]
   PLAN --> BODY["flow.js: body()<br/>where her joints are"]
   BODY --> CHLOE["chloe.js<br/>Mini Chloe, in SVG"]
   BODY -->|"hands and feet"| WEAVE["cloth.js: weave()<br/>one row of colours"]
@@ -29,7 +29,7 @@ flowchart LR
 
 **Problem.** A new cloth every day usually needs a server that picks it and remembers it.
 
-**Choice.** The date is turned into a number, and that number decides everything: which six of the seven other poses follow mountain and reach, which ones are mirrored, and how the colours change. Everyone sees the same cloth on the same day, and last week's cloths can be made again without saving them.
+**Choice.** The date is turned into a number, and that number decides everything: how many poses the flow has, which ones follow mountain and reach, which are mirrored, how each is woven, how long the cloth on the rod is, and how the colours change. On a holiday, every other band says its name instead of the pose's. Everyone sees the same cloth on the same day, and last week's cloths can be made again without saving them.
 
 **Code.** `dice` and `plan` in [flow.js](../flow.js), `turnOver` in [app.js](../app.js).
 

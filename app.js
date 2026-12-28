@@ -20,7 +20,7 @@ function fit() { // size everything, and weave the cloth so far
   if (!w) return;
   sharp = Math.min(2, devicePixelRatio || 1);
   W = canvas.width = Math.round(w * sharp); H = canvas.height = Math.round(h * sharp);
-  cols = Math.max(63, Math.min(171, Math.round(w / 6.4))) | 1; wide = W / cols; tall = Math.max(2, Math.round(wide * .84)); edge = Math.round(H * .52);
+  cols = Math.max(67, Math.min(171, Math.round(w / 6.4))) | 1; wide = W / cols; tall = Math.max(2, Math.round(wide * .84)); edge = Math.round(H * .52);
   woven = Math.floor(beat * ROWS);
   rows = Array.from({ length: p.beats * ROWS }, (_, n) => again(n));
   cloth.width = W; cloth.height = H - edge + tall * 2;
@@ -87,12 +87,13 @@ const days = $('#week');
 let today = new Date(); // the day the rod was hung on. Every label counts from it, and turnOver() moves it on after midnight
 const same = (a, b) => a.toDateString() === b.toDateString();
 const label = (day) => (same(day, today) ? 'Today' : day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })); // the same words on the rod and on the loom
-const long = (day) => day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+const party = ({ holiday }) => (holiday ? `, ${holiday.name}` : '');
+const long = (q) => q.day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + party(q);
 const kept = {}; // where each day's flow was when you left it, until the page closes
 function name() { // everything that says which day is on the loom
-  $('#day').textContent = label(p.day);
-  loom.setAttribute('aria-label', `${label(p.day)}. ${still ? 'Weave one pose on' : 'Pause'} the loom, where mini Chloe does yoga and threads run from her hands and feet into a patterned cloth`);
-  $('#flow').textContent = `${same(p.day, today) ? 'Today\'s flow' : `The flow for ${long(p.day)}`}: ${p.flow.join(', ')}. Then it starts again.`;
+  $('#day').textContent = label(p.day) + party(p);
+  loom.setAttribute('aria-label', `${label(p.day)}${party(p)}. ${still ? 'Weave one pose on' : 'Pause'} the loom, where mini Chloe does yoga and threads run from her hands and feet into a patterned cloth`);
+  $('#flow').textContent = `${same(p.day, today) ? `Today's flow${party(p)}` : `The flow for ${long(p)}`}: ${p.flow.join(', ')}. Then it starts again.`;
   rod.forEach((b) => b.setAttribute('aria-pressed', same(b.day, p.day)));
 }
 function open(day) {
@@ -107,7 +108,7 @@ const rod = Array.from({ length: 7 }, () => { // oldest first
   b.append(make('canvas', {}), make('span', {}));
   b.addEventListener('click', () => {
     const { day } = b; // the day its label says, also when midnight just passed
-    turnOver(); open(day); say(`${label(day)}, the cloth for ${long(day)} is on the loom`);
+    turnOver(); open(day); say(`${label(day)}, the cloth for ${long(p)} is on the loom`);
     loom.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }); // on a phone it can be off screen
   });
   return b;
@@ -116,7 +117,7 @@ function week() {
   rod.forEach((b, i) => {
     const q = plan(6 - i, today); b.day = q.day;
     hang(b.firstChild, q); b.lastChild.textContent = label(q.day);
-    b.setAttribute('aria-label', `${label(q.day)}, the cloth for ${long(q.day)}`);
+    b.setAttribute('aria-label', `${label(q.day)}, the cloth for ${long(q)}`);
   });
 }
 let midnight;
@@ -146,7 +147,7 @@ function picture() { // a canvas with whole poses only, from the first row of a 
   ink.fillStyle = '#fffbe6'; ink.fillRect(0, 0, c.width, c.height);
   ink.translate(pad, pad); rows.forEach((_, n) => stitch(ink, again(n + newer), n * h, w, h, woven - newer - n)); ink.resetTransform();
   ink.fillStyle = '#14281d'; ink.font = '800 44px Archivo, sans-serif';
-  ink.fillText(p.day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), pad, c.height - 72);
+  ink.fillText(p.day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + party(p), pad, c.height - 72);
   ink.textAlign = 'right'; ink.fillText('chloedegucci.com', c.width - pad, c.height - 72);
   return c;
 }
