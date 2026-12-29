@@ -64,6 +64,20 @@ for (const size of Object.keys(SIZES)) describe(size, () => {
     await context.close();
   });
 
+  test('a paused loom says so away from her, and says how to go on', async () => {
+    const { page, context, wrong } = await open(size);
+    assert.equal(await words(page, '#hint'), 'Press the loom to pause it.');
+    await page.locator('#loom').click();
+    assert.equal(await words(page, '#hint'), 'Press the loom to go on.');
+    const label = await page.locator('#loom').evaluate((e) => { const s = getComputedStyle(e, '::after'); return { says: s.content, end: ['left', 'width', 'paddingLeft', 'paddingRight'].reduce((n, k) => n + parseFloat(s[k]), 0) / e.clientWidth }; });
+    assert.match(label.says, /^"Paused/);
+    assert.ok(label.end < 1 / 3, `the label ends at ${label.end} of the loom, and she stands in the middle`);
+    await page.locator('#loom').click();
+    assert.equal(await words(page, '#hint'), 'Press the loom to pause it.');
+    assert.deepEqual(wrong, []);
+    await context.close();
+  });
+
   test('each day has its own cloth, and today is as it was left', async () => {
     const { page, context, wrong } = await open(size, { reducedMotion: 'reduce' }); // a still cloth, so it can be compared
     const own = await picture(page);
