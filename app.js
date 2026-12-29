@@ -64,12 +64,12 @@ function draw() {
 // Tells the visitor something: in the line under the loom, and to screen readers
 const hint = $('#hint'), say = (text) => { $('#said').textContent = text; };
 let trouble;
-function guide() { clearTimeout(trouble); hint.textContent = `Press the loom to ${still ? 'weave one pose' : 'pause it'}.`; } // when nothing went wrong
+function guide() { clearTimeout(trouble); hint.textContent = `Press the loom to ${still ? 'weave one pose' : paused() ? 'go on' : 'pause it'}.`; } // when nothing went wrong
 function sorry(text) { guide(); hint.textContent = text; say(text); trouble = setTimeout(guide, 8000); }
 
 // It runs only while it's on screen, and a tap pauses it
 let frame, last = 0, seen = false;
-function pause(on) { loom.setAttribute('aria-pressed', on); say(on ? 'Paused' : 'Weaving'); run(); }
+function pause(on) { loom.setAttribute('aria-pressed', on); guide(); say(on ? 'Paused' : 'Weaving'); run(); }
 function run() {
   cancelAnimationFrame(frame);
   if (still || !seen || paused()) return;

@@ -58,6 +58,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media(max-width:560px){
   .intro{font-size:1rem}
   #loom{aspect-ratio:4/5}
+  #loom[aria-pressed=true]::after{content:"Paused"} /* the longer words would lie on her head. The line under the loom says how to go on */
   #week span{padding:3px 7px}
   #week{width:max-content;grid-template-columns:repeat(7,80px)}
 }
