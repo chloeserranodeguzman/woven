@@ -4,7 +4,6 @@ import { on } from './holidays.js';
 
 const RAD = Math.PI / 180;
 export const mod = (a, b) => ((a % b) + b) % b;
-const clamp = (v) => Math.max(0, Math.min(1, v));
 
 export const POSE = 8; // beats for each pose
 
@@ -17,6 +16,8 @@ const POSES = {
   crescent: [-8, -158, -184, 150, 178, -58, -60, 76, 0], balance: [84, 84, 90, 96, 90, -94, -92, 0, 0],
   boat: [-30, 84, 92, 96, 88, 120, 112, 114, 106],
 };
+// How hard each pose is, from 0 to 1. It's also how much of its cloth is berry
+const EFFORT = { mountain: 0, reach: 0, tree: .25, triangle: .25, warrior: .75, crescent: .75, goddess: .75, balance: 1, boat: 1 };
 const mirrored = ([lean, a, b, c, d, e, f, g, h]) => [-lean, -c, -d, -a, -b, -g, -h, -e, -f];
 
 // Random numbers that come out the same for the same seed
@@ -32,12 +33,12 @@ export function plan(ago, today = new Date()) { // the flow for a day: the same 
     if (bag[0] === rest.at(-1)) bag.reverse();
     rest.push(...bag);
   }
-  const flow = [...names.slice(0, 2), ...rest.slice(0, length)], shift = roll() * Math.PI * 2, pace = .5 + roll() * 1.7, holiday = on(day);
+  const flow = [...names.slice(0, 2), ...rest.slice(0, length)], holiday = on(day);
   return { day, flow, holiday, beats: flow.length * POSE, poses: flow.map((n, i) => (i > 1 && roll() < .5 ? mirrored(POSES[n]) : POSES[n])),
     words: flow.map((n, i) => (holiday && i % 2 ? holiday.says : n.toUpperCase())), // on a holiday every other band says so
     looks: flow.map(() => ({ wide: roll() < .3 ? 2 : 1, slip: Math.floor(roll() * 9), swap: roll() < .4, side: roll() < .5 ? any(names) : null, from: 12 + Math.floor(roll() * 14) })), // how each pose is woven that day, see weave()
     lines: 130 + Math.floor(roll() * 90), // rows of the cloth on the rod
-    mix: (beat) => clamp(.5 + .62 * Math.sin(beat / POSE * pace + shift)) }; // the day's own mix of the two dyes: 0 is San Francisco, 1 is Barcelona
+    mix: (beat) => EFFORT[flow[mod(Math.floor(beat / POSE), flow.length)]] }; // how much berry the cloth has there: 0 is all green, 1 is all berry
 }
 
 // Where her joints are. 0 head, 1 neck, 2 hips, 3 and 4 left elbow and hand, 5 and 6 right, 7 and 8 left knee and foot, 9 and 10 right, 11 and 12 shoulders, 13 and 14 tops of the legs

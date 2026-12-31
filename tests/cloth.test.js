@@ -22,7 +22,7 @@ test('another day gives another cloth, and yesterday is today a day later', () =
   assert.deepEqual(plan(1, DAY).flow, plan(0, new Date(2026, 11, 25)).flow);
 });
 
-test('every name and pattern can be woven, and the two cities dye it', () => {
+test('every name and pattern can be woven, and both dyes show', () => {
   for (let ago = 0; ago < 14; ago++) {
     const p = plan(ago, DAY);
     for (let i = 0; i < p.beats * ROWS; i++) {
@@ -31,8 +31,23 @@ test('every name and pattern can be woven, and the two cities dye it', () => {
       assert.ok(row.every((c) => c.length === 3 && c.every((v) => v >= 0 && v <= 255)));
     }
   }
-  const p = plan(0, DAY), dyed = (city) => weave({ ...p, mix: () => city }, 20, 63);
+  const p = plan(0, DAY), dyed = (berry) => weave({ ...p, mix: () => berry }, 20, 63);
   assert.notDeepEqual(dyed(0), dyed(1));
+});
+
+test('the harder the pose, the more berry its cloth has', () => {
+  const berry = {}; // for each pose, which rows of its pattern are berry. The first 11 rows hold its name
+  for (let ago = 0; ago < 30; ago++) {
+    const p = plan(ago, DAY);
+    p.flow.forEach((name, n) => {
+      for (let i = n * BAND + 11; i < (n + 1) * BAND; i++) (berry[name] ??= []).push(weave(p, i, 171).some((c) => ['196,42,96', '255,206,72'].includes(c.join()))); // the ground and the pattern of the berry dye
+    });
+  }
+  const share = (name) => berry[name].filter(Boolean).length / berry[name].length;
+  for (const name of ['mountain', 'reach']) assert.equal(share(name), 0, name);
+  for (const name of ['tree', 'triangle']) assert.ok(share(name) > .15 && share(name) < .35, `${name}: ${share(name)}`);
+  for (const name of ['warrior', 'crescent', 'goddess']) assert.ok(share(name) > .65 && share(name) < .85, `${name}: ${share(name)}`);
+  for (const name of ['balance', 'boat']) assert.equal(share(name), 1, name);
 });
 
 test('her lowest part rests on the cloth, and her threads stay on the loom', () => {

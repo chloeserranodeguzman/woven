@@ -55,7 +55,7 @@ for (const size of Object.keys(SIZES)) describe(size, () => {
     const { page, context, wrong } = await open(size);
     assert.equal(await shown(page), 'Today');
     assert.ok(await page.locator('#day').evaluate((e) => { const r = e.getBoundingClientRect(); return document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).indexOf(e) === 0; }), 'the day is in front of her hands');
-    assert.match(await words(page, '#flow'), /^Today's flow: mountain, reach/);
+    assert.match(await words(page, '#flow'), /^Today's flow(, [^:]+)?: mountain, reach/); // on a holiday its name comes first
     assert.equal(await page.locator('#week button').count(), 7);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     await page.evaluate(AXE);
