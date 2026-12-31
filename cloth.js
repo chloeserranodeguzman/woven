@@ -17,7 +17,7 @@ const PATTERNS = {
   boat: (x, i) => { const m = mod(i + Math.round(3 * Math.sin(x * .42)), 8); return m < 3 ? 1 : m === 5 ? 2 : 0; },
 };
 export const INK = [20, 40, 29], CREAM = [255, 251, 230];
-const CITIES = [[[20, 74, 56], [168, 230, 207], CREAM], [[196, 42, 96], [255, 206, 72], [255, 214, 226]]]; // ground, pattern and accent in San Francisco and Barcelona
+const DYES = [[[20, 74, 56], [168, 230, 207], CREAM], [[196, 42, 96], [255, 206, 72], [255, 214, 226]]]; // ground, pattern and accent: green for calm poses, berry for hard ones
 // The threads: [joint, colour]. Joints are listed at body()
 export const THREADS = [[8, [143, 196, 255]], [10, [255, 222, 89]], [4, [126, 217, 87]], [6, [255, 157, 189]]];
 // The letters of the pose names and the holidays, five stitches wide and seven tall. Each pair of digits is a row, from the top, and its bits are the stitches.
@@ -26,7 +26,7 @@ const LETTERS = { A: '0e11111f111111', B: '1e11111e11111e', C: '0e11101010110e',
 const NAME = 11; // rows of cloth for the band with a pose's name
 
 const speck = (x, y) => mod(Math.sin(x * 127.1 + y * 311.7) * 43758.5453, 1);
-const spread = (i) => (Math.imul(i, 0x9E3779B1) >>> 0) / 4294967296; // spreads the two cities evenly through the rows
+const spread = (i) => (Math.imul(i, 0x9E3779B1) >>> 0) / 4294967296; // spreads the two dyes evenly through the rows
 
 export const reach = (cols) => (cols > 100 ? .92 : 1.02) * cols; // how far across the cloth the threads spread
 
@@ -42,7 +42,7 @@ export const wholeFlow = (newest) => Math.floor((newest + 1) / (POSE * ROWS)) * 
 // One row of cloth, as a colour for each stitch
 export function weave(p, i, cols) {
   const beat = i / ROWS, turn = mod(Math.floor(beat / POSE), p.flow.length), name = p.flow[turn], word = p.words[turn], look = p.looks[turn], at = mod(i, POSE * ROWS), middle = (cols - 1) / 2;
-  const [ground, pattern, accent] = CITIES[spread(i >> 1) < p.mix(beat) ? 1 : 0];
+  const [ground, pattern, accent] = DYES[spread(i >> 1) < p.mix(beat) ? 1 : 0];
   const from = Math.round(middle - (word.length * 6 - 1) / 2), to = from + word.length * 6 - 2; // the first and last stitch of the name
   const band = at < NAME, trim = at === 0 || at === NAME - 1, inside = at > 1 && at < NAME - 2; // each pose starts with its name, or with the holiday
   const colours = look.swap ? [pattern, ground, accent] : [ground, pattern, accent];
@@ -75,7 +75,7 @@ export function stitch(pen, row, y, wide, tall, i) {
 const ACROSS = 67, FRINGE = 34; // stitches across a cloth on the rod, and pixels of fringe under it
 export function hang(canvas, p) {
   canvas.width = ACROSS * 5; canvas.height = p.lines * 4 + FRINGE;
-  const pen = canvas.getContext('2d'), top = Math.floor(p.beats * ROWS * 1.62), dye = CITIES[p.mix((top - p.lines) / ROWS) > .5 ? 1 : 0];
+  const pen = canvas.getContext('2d'), top = Math.floor(p.beats * ROWS * 1.62), dye = DYES[p.mix((top - p.lines) / ROWS) > .5 ? 1 : 0];
   for (let x = 0; x < ACROSS; x++) { pen.fillStyle = rgb(dye[x % 4 === 1 ? 1 : 0], 1, 0); pen.fillRect(x * 5 + 1, p.lines * 4 - 2, 3, FRINGE * (.7 + speck(x, p.day.getDate()) * .3)); }
   for (let y = 0; y < p.lines; y++) stitch(pen, weave(p, top - y, ACROSS), y * 4, 5, 4, top - y);
 }

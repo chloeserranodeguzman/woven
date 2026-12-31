@@ -16,14 +16,14 @@ A yoga class turned into cloth. Mini Chloe moves through a flow on a loom, and h
 
 [Why it is built this way](docs/design.md) has the choices behind it, and [the journey](docs/journey.md) is one drawing of what you can do.
 
-1. **The date is the seed.** It shuffles the poses, mirrors some of them, and picks how the colours change. Everyone sees the same cloth on the same day.
+1. **The date is the seed.** It shuffles the poses, mirrors some of them, and picks how each one is woven. Everyone sees the same cloth on the same day.
 2. **A pose is nine angles.** Moving between two poses blends the angles, so hands and feet travel in arcs. From the angles it works out where 15 joints are.
 3. **A row of cloth is a moment.** There are three rows for each beat, at 104 beats a minute, though there is no sound. Each pose starts with its name, woven in letters five stitches wide, and then its own pattern. Her hands and feet each leave a thread where they were at that moment. A whole flow is 240 to 336 rows. On a holiday in San Francisco or Barcelona, every other band says the holiday instead.
-4. **Two cities share the rows.** Green and mint are San Francisco, berry and yellow are Barcelona. The day moves slowly from one to the other. Halfway, each city dyes half the rows, spread evenly so they never clump.
+4. **The effort picks the dye.** Calm poses come out green and mint, hard ones berry and yellow. Mountain and reach are all green, tree and triangle mostly green, warrior, crescent and goddess mostly berry, and balance and boat all berry. Where both dyes share a pose, their rows are spread evenly so they never clump.
 
 | File | What it does |
 | --- | --- |
-| `flow.js` | The poses, the flow for each day, and where every joint is |
+| `flow.js` | The poses, how hard each one is, the flow for each day, and where every joint is |
 | `holidays.js` | The holidays, when each one is, and what the cloth says that day. The dates of Lunar New Year are a list that ends in 2040 |
 | `cloth.js` | The pattern each pose weaves, the letters, the colours, the threads, and drawing the stitches and the hanging cloths |
 | `chloe.js` | Mini Chloe, drawn by hand in SVG, and putting her in a pose |

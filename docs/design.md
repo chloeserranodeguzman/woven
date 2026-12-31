@@ -4,7 +4,7 @@ Written on December 26, 2026, from the code. The [README](../README.md) says wha
 
 ```mermaid
 flowchart LR
-  DAY["The date"] -->|"seed"| PLAN["flow.js: plan()<br/>ten to fourteen poses and<br/>how its colours change"]
+  DAY["The date"] -->|"seed"| PLAN["flow.js: plan()<br/>ten to fourteen poses and<br/>how hard each one is"]
   PLAN --> BODY["flow.js: body()<br/>where her joints are"]
   BODY --> CHLOE["chloe.js<br/>Mini Chloe, in SVG"]
   BODY -->|"hands and feet"| WEAVE["cloth.js: weave()<br/>one row of colours"]
@@ -20,7 +20,7 @@ flowchart LR
 | [2. Work out, then draw](#2-work-out-then-draw) | Yes | Looks are checked by eye |
 | [3. A pose is nine angles](#3-a-pose-is-nine-angles) | Partly | Whether a pose looks right is checked by eye |
 | [4. Every row can be woven again](#4-every-row-can-be-woven-again) | Yes | No test changes the size of the window |
-| [5. The day picks the dye](#5-the-day-picks-the-dye) | Yes | None known |
+| [5. The effort picks the dye](#5-the-effort-picks-the-dye) | Yes | None known |
 | [6. Stillness is a full version](#6-stillness-is-a-full-version) | Yes | None known |
 | [7. It never fails silently](#7-it-never-fails-silently) | Yes | None known |
 | [8. No libraries and no build step](#8-no-libraries-and-no-build-step) | Yes | None known |
@@ -29,7 +29,7 @@ flowchart LR
 
 **Problem.** A new cloth every day usually needs a server that picks it and remembers it.
 
-**Choice.** The date is turned into a number, and that number decides everything: how many poses the flow has, which ones follow mountain and reach, which are mirrored, how each is woven, how long the cloth on the rod is, and how the colours change. On a holiday, every other band says its name instead of the pose's. Everyone sees the same cloth on the same day, and last week's cloths can be made again without saving them.
+**Choice.** The date is turned into a number, and that number decides everything: how many poses the flow has, which ones follow mountain and reach, which are mirrored, how each is woven, and how long the cloth on the rod is. On a holiday, every other band says its name instead of the pose's. Everyone sees the same cloth on the same day, and last week's cloths can be made again without saving them.
 
 **Code.** `dice` and `plan` in [flow.js](../flow.js), `turnOver` in [app.js](../app.js).
 
@@ -45,7 +45,7 @@ flowchart LR
 
 **Code.** `weave`, `stitch` and `hang` in [cloth.js](../cloth.js). [app.js](../app.js) handles the page and holds none of the rules.
 
-**Tests.** "every name and pattern can be woven, and the two cities dye it", "rows are drawn from edge to edge, and a hanging cloth has a fringe".
+**Tests.** "every name and pattern can be woven, and both dyes show", "rows are drawn from edge to edge, and a hanging cloth has a fringe".
 
 **Limits.** No test compares pictures of the page. How it looks is checked by eye.
 
@@ -73,17 +73,17 @@ flowchart LR
 
 **Limits.** Closing the page forgets how far you were. No test changes the size of the window.
 
-## 5. The day picks the dye
+## 5. The effort picks the dye
 
-**Problem.** A cloth in one colour is dull, and random colours would differ for each visitor.
+**Problem.** A cloth in one colour is dull. A random wave from the date gave each day its own colours, but nobody could see why a row was green or berry.
 
-**Choice.** Each day moves between the two cities in its own way, worked out from the date. Halfway, the rows are shared evenly between them, so they don't clump.
+**Choice.** Since December 31, 2026, how hard a pose is decides how much of its cloth is berry. Mountain and reach have none, tree and triangle a quarter, warrior, crescent and goddess three quarters, and balance and boat are all berry. The rest is green. Where both dyes share a pose, their rows are spread evenly, so they don't clump.
 
-**Code.** `mix` in `plan` in [flow.js](../flow.js), `turn` in [cloth.js](../cloth.js).
+**Code.** `EFFORT` and `mix` in [flow.js](../flow.js), `spread` and `weave` in [cloth.js](../cloth.js).
 
-**Tests.** "every name and pattern can be woven, and the two cities dye it", "everyone sees the same cloth on the same day".
+**Tests.** "the harder the pose, the more berry its cloth has", "everyone sees the same cloth on the same day".
 
-**Limits.** None known.
+**Limits.** Every flow has mountain, reach and most of the other poses. So days differ in where the berry comes, not much in how much there is.
 
 ## 6. Stillness is a full version
 
@@ -123,10 +123,10 @@ flowchart LR
 
 ## How it looks
 
-- **No mixer, December 28, 2026:** Play the mix and the crossfader are gone. Chloe found that they did little. The day now picks all the colours, and there is no sound.
+- **No mixer, December 28, 2026:** Play the mix and the crossfader are gone. Chloe found that they did little. There is no sound.
 - **Fewer threads:** her hands and feet pull four threads. The first version had eight, with elbows and knees too.
 - **Names in the cloth:** each pose starts with its name, five stitches wide, so you can read the flow in the cloth.
-- **Two cities:** green and mint for San Francisco, berry and yellow for Barcelona.
+- **Two dyes:** green and mint for calm poses, berry and yellow for hard ones.
 - **The week on a rod:** seven cloths, with today at the end.
 
 ## Still open

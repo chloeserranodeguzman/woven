@@ -38,7 +38,7 @@ function draw() {
 
   // She's animated like clay: twelve poses a second, while the cloth stays smooth
   const size = Math.min(edge * .86, W * .8), x = W / 2, y = edge - Math.max(8, H * .03), tick = Math.floor(beat * 60 / BPM * 12);
-  if (tick !== posed) { posed = tick; joints = body(p, beat); pose(joints, x / sharp, y / sharp, size / sharp, mix < .5); } // headphones are for San Francisco
+  if (tick !== posed) { posed = tick; joints = body(p, beat); pose(joints, x / sharp, y / sharp, size / sharp, mix < .5); } // she wears headphones in the calm poses
 
   // The bare threads behind her
   pen.fillStyle = '#fffbe6'; pen.fillRect(0, 0, W, edge);
@@ -55,7 +55,7 @@ function draw() {
     });
   });
 
-  // The cloth, and the bar above it, in the colour of the city that dyes most
+  // The cloth, and the bar above it, in the colour of the dye there is most of
   pen.drawImage(cloth, 0, edge - tall + Math.round((line - Math.floor(line)) * tall));
   pen.fillStyle = '#14281d'; pen.fillRect(0, edge - tall * 1.2, W, tall * 1.6);
   pen.fillStyle = mix < .5 ? '#a8e6cf' : '#ffde59'; pen.fillRect(0, edge - tall * .9, W, tall * .5);
