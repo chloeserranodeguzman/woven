@@ -117,6 +117,18 @@ for (const size of Object.keys(SIZES)) describe(size, () => {
   });
 });
 
+test('the cloth is drawn anew when the window moves to a sharper screen, and back', async () => {
+  const { page, context, wrong } = await open('laptop'), screen = await context.newCDPSession(page);
+  const wide = () => page.locator('#loom canvas').evaluate((c) => c.width / c.clientWidth);
+  assert.equal(await wide(), 1);
+  for (const sharp of [2, 1, 1.5]) {
+    await screen.send('Emulation.setDeviceMetricsOverride', { ...SIZES.laptop.viewport, deviceScaleFactor: sharp, mobile: false });
+    await until(async () => Math.abs(await wide() - sharp) < .01, `${sharp} dots for each point`);
+  }
+  assert.deepEqual(wrong, []);
+  await context.close();
+});
+
 test('a page left open past midnight keeps each cloth with its own day', async () => {
   const context = await fresh({ ...SIZES.laptop, acceptDownloads: true, reducedMotion: 'reduce' }), page = await context.newPage();
   page.setDefaultTimeout(60_000);

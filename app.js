@@ -14,11 +14,12 @@ let p, beat, rows = [], woven = 0; // the day's flow, where we are in it, the cl
 let W = 0, H = 0, sharp = 1, cols, wide, tall, edge, joints, posed = -1; // edge: where the cloth starts
 const paused = () => loom.getAttribute('aria-pressed') === 'true';
 
+const dots = () => Math.min(2, devicePixelRatio || 1); // how many dots the screen has for each point
 const again = (n) => weave(p, woven - n, cols); // row n of the cloth, counted from the newest
 function fit() { // size everything, and weave the cloth so far
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w) return;
-  sharp = Math.min(2, devicePixelRatio || 1);
+  sharp = dots();
   W = canvas.width = Math.round(w * sharp); H = canvas.height = Math.round(h * sharp);
   cols = Math.max(67, Math.min(171, Math.round(w / 6.4))) | 1; wide = W / cols; tall = Math.max(2, Math.round(wide * .84)); edge = Math.round(H * .52);
   woven = Math.floor(beat * ROWS);
@@ -29,6 +30,7 @@ function fit() { // size everything, and weave the cloth so far
 }
 
 function draw() {
+  if (sharp !== dots()) return fit(); // the window moved to a sharper or less sharp screen. It keeps its size, so nothing else says so
   const line = beat * ROWS, mix = p.mix(beat);
   while (woven < Math.floor(line)) { // a new row: everything moves down one, and it goes on top
     const row = weave(p, ++woven, cols);
